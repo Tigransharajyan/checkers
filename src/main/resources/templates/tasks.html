@@ -20,7 +20,7 @@
 
       <div class="task-board-layout">
         <div class="task-context">
-          <div class="task-meta"><span><i aria-hidden="true" data-lucide="calendar-days"></i><time data-task-date></time></span><span data-task-progress></span></div>
+          <div class="task-meta"><span><i aria-hidden="true" data-lucide="calendar-days"></i><time data-task-date></time></span></div>
           <h2 id="task-objective" th:text="#{tasks.question}">White to move. What is best?</h2>
           <p class="task-instructions" id="task-instructions" data-task-instructions th:text="#{tasks.instructions}">Make the winning move on the board.</p>
         </div>
@@ -35,6 +35,15 @@
         </div>
 
         <div class="task-answer-card">
+          <div class="task-answer-head">
+            <h3 th:text="#{tasks.panel.title}">How to solve</h3>
+            <span class="task-progress-pill" data-task-progress></span>
+          </div>
+          <ol class="task-tips">
+            <li th:text="#{tasks.panel.tip1}">Select a white piece and its legal moves light up.</li>
+            <li th:text="#{tasks.panel.tip2}">Captures are compulsory, just like in a real game.</li>
+            <li th:text="#{tasks.panel.tip3}">After each of your moves Black replies with the best defence.</li>
+          </ol>
           <p class="sr-only" data-task-announcement role="status" aria-live="polite"></p>
           <div class="task-feedback hidden" data-task-feedback></div>
           <div class="task-actions-row">

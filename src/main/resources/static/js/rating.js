@@ -11,6 +11,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const login = document.querySelector('[data-rating-login]');
   const register = document.querySelector('[data-rating-register]');
   const retry = document.querySelector('[data-rating-retry]');
+  const bar = document.querySelector('[data-rating-bar]');
+
+  /** Splits the bar into win, draw and loss segments proportional to the saved results. */
+  function renderBar(stats) {
+    bar.hidden = !stats || stats.total === 0;
+    if (bar.hidden) return;
+    for (const segment of bar.children) {
+      const count = stats[segment.dataset.bar];
+      segment.hidden = count === 0;
+      segment.style.flexGrow = String(count);
+    }
+  }
 
   async function loadProgress() {
     status.classList.remove('hidden');
@@ -37,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
         login.classList.remove('hidden');
         register.classList.remove('hidden');
         content.classList.add('guest-mode');
+        renderBar(null);
       } else {
         content.classList.remove('guest-mode');
         rateRegion.classList.toggle('is-no-games', stats.total === 0);
@@ -48,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
         login.classList.add('hidden');
         register.classList.add('hidden');
         document.querySelector('[data-rating-total]').textContent = number.format(stats.total);
+        renderBar(stats);
         for (const key of ['wins', 'losses', 'draws']) {
           document.querySelector('[data-rating-' + key + ']').textContent = number.format(stats[key]);
         }

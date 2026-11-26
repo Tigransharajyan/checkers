@@ -16,8 +16,10 @@
       <div class="inline-load-error hidden" data-rating-error role="status"><span data-rating-error-text></span><button type="button" class="text-button" data-rating-retry th:text="#{tasks.retry}">Retry</button></div>
       <div class="progress-layout hidden" data-progress-content>
         <section class="progress-rate" data-progress-rate aria-labelledby="progress-rate-title">
+          <img class="progress-guest-icon" th:src="@{/images/modes/rating.svg}" width="56" height="56" alt=""/>
           <span class="progress-label" id="progress-rate-title" th:text="#{rating.current}">Win rate</span>
           <strong class="progress-score" data-rating-score>—</strong>
+          <div class="progress-bar" data-rating-bar aria-hidden="true" hidden><i data-bar="wins"></i><i data-bar="draws"></i><i data-bar="losses"></i></div>
           <p class="progress-note" data-rating-note th:text="#{rating.guest}">Sign in to save your results and game history.</p>
           <div class="actions-row progress-actions"><a class="btn btn-primary" data-rating-login th:href="@{/login(lang=${currentLocale})}" th:text="#{nav.login}">Log in</a><a class="btn btn-ghost hidden" data-rating-register th:href="@{/register(lang=${currentLocale})}" th:text="#{nav.register}">Create account</a></div>
         </section>

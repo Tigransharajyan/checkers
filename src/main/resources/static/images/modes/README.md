@@ -1,7 +1,19 @@
-# Interface assets
+# Interface icons
 
-The generic colored mode icons (online, bot, friend, puzzle, learn, history, rating) are local copies of the public Chess.com design-system SVGs, selected to fulfill the explicitly requested Chess.com reference. Source: https://assets-ds.chess.com/color-icons/ (time-blitz.svg, device-bot.svg, hand-shake.svg, puzzle-piece.svg, lessons.svg, board-archive.svg, leaderboard.svg). Retrieved from the rendered public /play page on 2026-11-07. Original rights remain with their respective owner.
+All SVGs in this folder are original artwork drawn for this project in the «Obsidian & Tuff» style:
+apricot tuff (`#F2A35E`, `#C4733A`), ivory (`#F5EDE4`), pomegranate (`#E4485F`, `#9E2B40`) and obsidian (`#2A2430`), on a 64×64 grid.
 
-checkers.svg is an original checkers-specific mark. No Chess.com logo is used. The two local Chess Sans heading fonts are from the same public page: https://www.chess.com/bundles/web/fonts/chess-sans/ChessSans-Bold.19a3983f.woff2 and ChessSans-ExtraBold.3b60f736.woff2. All runtime requests are local.
+| File | Used for |
+| --- | --- |
+| `checkers.svg` | Brand mark (a stacked king); also `/images/favicon.svg` |
+| `home.svg` | Home / Lobby — a tuff arch doorway |
+| `play.svg` | Play — a 2×2 board with both piece colours |
+| `puzzle.svg` | Daily task — a target with a spark |
+| `rating.svg` | Progress — a podium with a disc |
+| `learn.svg` | Rules & FAQ — an open book |
+| `history.svg` | History — a clock with a rewind arrow |
+| `online.svg` | Play online — a lightning disc |
+| `bot.svg` | Play the bot |
+| `friend.svg` | Play a friend — two touching discs |
 
-`home.svg` and `play.svg` are original navigation icons: a house for Home and a draughts board for Play. These replace repeated brand marks in both desktop and mobile navigation.
+No third-party icon artwork is used here. Line icons elsewhere come from the bundled Lucide set (see `js/vendor/lucide-LICENSE.txt`).

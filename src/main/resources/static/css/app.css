@@ -17,16 +17,16 @@
 .nav-link.is-active { background: var(--sidebar-active); color: var(--sidebar-text); font-weight: 600; }
 .nav-link.is-active::before { content: ''; position: absolute; inset: 10px auto 10px 0; width: 3px; background: var(--board-light); }
 .sidebar-foot { margin-top: auto; padding-top: 48px; display: grid; gap: 20px; }
-.account-block { border-top: 1px solid #4a6859; padding: 20px 4px 0; display: flex; gap: 10px; align-items: center; }
+.account-block { border-top: 1px solid var(--line); padding: 20px 4px 0; display: flex; gap: 10px; align-items: center; }
 .account-avatar, .avatar { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; background: var(--surface-alt); color: var(--accent); border-radius: 50%; font-size: 16px; font-weight: 600; }
-.account-avatar { color: var(--sidebar-text); border: 1px solid #829d89; background: transparent; }
+.account-avatar { color: var(--sidebar-text); border: 1px solid var(--line-strong); background: transparent; }
 .account-meta { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 .account-meta strong, .account-meta span { display: block; }
 .account-meta a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sidebar-muted); text-decoration: underline; text-underline-offset: 3px; }
 .lang-switch { display: flex; gap: 4px; }
 .lang-switch [data-lang] { display: flex; justify-content: center; align-items: center; min-height: 44px; min-width: 44px; flex: 1; border: 1px solid transparent; border-radius: 4px; color: var(--sidebar-muted); font-size: 14px; font-weight: 500; }
 .lang-switch [data-lang]:hover { background: var(--sidebar-hover); }
-.lang-switch .is-active { border-color: #8ba390; color: var(--sidebar-text); font-weight: 700; }
+.lang-switch .is-active { border-color: var(--line-strong); color: var(--sidebar-text); font-weight: 700; }
 .mobile-top, .bottom-nav, .sidebar-close, .sidebar-backdrop { display: none; }
 .page-heading { margin-bottom: 32px; }
 .page-heading p, .mode-page-head p, .faq-head-bar p { color: var(--muted); max-width: 65ch; margin-top: 12px; }
@@ -138,8 +138,8 @@
 .piece.piece-ghost { position: fixed !important; inset: auto !important; top: 0 !important; left: 0 !important; z-index: 2000; margin: 0; pointer-events: none; will-change: transform; transform-origin: top left; }
 .board.is-dragging, .board.is-dragging .sq, body.board-piece-dragging { cursor: grabbing !important; user-select: none; }
 .board-annotations { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
-.board-arrow, .board-circle { stroke: #171e1a; stroke-width: .7; fill: none; }
-.board-arrow-tip { fill: #171e1a; }
+.board-arrow, .board-circle { stroke: #7ccba2; stroke-width: .7; fill: none; }
+.board-arrow-tip { fill: #7ccba2; }
 .board-instructions { font-size: 14px; color: var(--muted); max-width: 65ch; margin: 12px 0 0 24px; }
 .side-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .side-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -246,14 +246,14 @@
 .form-status { font-size: 14px; color: var(--danger); }
 .form-status:empty { display: none; }
 /* Shared modal ownership is implemented by Checkers.Overlay in common.js. */
-.modal-backdrop { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: #182b2473; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0a080cb3; }
 .modal-dialog { width: min(460px,100%); padding: 28px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 16px 48px #0003; max-height: calc(100svh - 40px); overflow-y: auto; }
 .modal-dialog h2 { margin-bottom: 12px; }
 .modal-dialog p { color: var(--ink-secondary); margin-bottom: 24px; }
 .modal-dialog .form-status { color: var(--danger); }
 body.overlay-open { overflow: hidden; }
 #toast-root { position: fixed; right: 24px; bottom: 24px; z-index: 2100; display: flex; flex-direction: column; gap: 8px; max-width: min(380px,calc(100% - 32px)); pointer-events: none; }
-.toast { padding: 12px 16px; font-size: 14px; color: var(--ink); background: var(--sidebar); border: 1px solid #536e60; border-radius: 6px; overflow-wrap: anywhere; }
+.toast { padding: 12px 16px; font-size: 14px; color: var(--ink); background: var(--sidebar); border: 1px solid var(--line-strong); border-radius: 6px; overflow-wrap: anywhere; }
 .toast.error { background: var(--danger-fill); border-color: var(--danger); }
 @container (max-width: 600px) {
   .mode-tile { grid-template-columns: 24px minmax(0,1fr); }
@@ -304,7 +304,7 @@ body.overlay-open { overflow: hidden; }
 .bottom-nav { position: fixed; inset: auto 0 0; height: var(--bottom-nav); padding: 4px 8px calc(4px + env(safe-area-inset-bottom,0px)); justify-content: space-around; align-items: stretch; background: var(--surface); border-top: 1px solid var(--line); z-index: 60; }
 .bottom-nav > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px 3px; min-width: 0; flex: 1; line-height: 1.25; font-size: 12px; color: var(--muted); border-top: 3px solid transparent; }
 .bottom-nav > a.is-active { color: var(--accent); font-weight: 700; border-top-color: var(--accent); }
-.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #182b2473; }
+.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #0a080cb3; }
 @media (max-width: 1200px) { .game-page .sidebar-close { position: absolute; right: 12px; top: 20px; color: var(--sidebar-text); } }
 @media (max-width: 700px) {
   .play-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
@@ -388,7 +388,7 @@ body.overlay-open { overflow: hidden; }
 .bottom-nav { position: fixed; inset: auto 0 0; height: var(--bottom-nav); padding: 4px 8px calc(4px + env(safe-area-inset-bottom,0px)); justify-content: space-around; align-items: stretch; background: var(--surface); border-top: 1px solid var(--line-strong); z-index: 60; }
 .bottom-nav > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px 3px; min-width: 0; flex: 1; line-height: 1.25; font-size: 12px; color: var(--muted); border-top: 3px solid transparent; }
 .bottom-nav > a.is-active { color: var(--ink); font-weight: 700; border-top-color: var(--accent); }
-.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #11100fcc; }
+.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #0a080ccc; }
 
 /* Home is a return point: quick match, real continuation, today's task. */
 .home-content { max-width: none !important; padding: 40px 32px 48px; }
@@ -525,7 +525,7 @@ body.overlay-open { overflow: hidden; }
 .game-page .move-log { max-height: min(340px,45svh); }
 .game-page .mobile-top, .game-page .bottom-nav { display: none !important; }
 .game-page .sidebar-backdrop { display: none; }
-.game-page.sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 70; background: #11100fcc; }
+.game-page.sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 70; background: #0a080ccc; }
 
 /* Puzzle reading order is objective first, board second, response controls last. */
 .task-board-layout { display: grid; grid-template-columns: minmax(0,560px) minmax(300px,1fr); grid-template-rows: auto 1fr; gap: 24px 40px; align-items: start; }

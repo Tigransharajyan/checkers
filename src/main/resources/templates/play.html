@@ -17,7 +17,7 @@
 
   <header class="game-topbar">
     <button type="button" class="icon-btn" data-sidebar-toggle aria-controls="main-sidebar" aria-expanded="false" th:aria-label="#{nav.menu}"><i aria-hidden="true" data-lucide="menu"></i></button>
-    <a class="game-topbar-brand" th:href="@{/home(lang=${currentLocale})}"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span th:text="#{app.title}">Checkers</span></a>
+    <a class="game-topbar-brand" th:href="@{/home(lang=${currentLocale})}"><img class="brand-checkers" th:src="@{/images/modes/checkers.svg}" width="34" height="34" alt=""/><span th:text="#{app.title}">Checkers</span></a>
     <a class="game-topbar-exit" th:href="@{/home(lang=${currentLocale})}"><i aria-hidden="true" data-lucide="arrow-left"></i><span th:text="#{play.backLobby}">Back to lobby</span></a>
   </header>
 

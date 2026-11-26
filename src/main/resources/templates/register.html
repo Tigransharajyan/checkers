@@ -6,7 +6,7 @@
 </head>
 <body class="auth-page">
   <header class="auth-header">
-    <a class="auth-brand" th:href="@{/home(lang=${currentLocale})}"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span th:text="#{app.title}">Checkers Online</span></a>
+    <a class="auth-brand" th:href="@{/home(lang=${currentLocale})}"><img class="brand-checkers" th:src="@{/images/modes/checkers.svg}" width="34" height="34" alt=""/><span th:text="#{app.title}">Checkers Online</span></a>
     <div class="lang-switch" role="group" th:aria-label="#{lang.label}">
       <a data-lang="en" hreflang="en" lang="en" th:href="${languageLinks.en}" th:text="#{lang.en}">EN</a>
       <a data-lang="ru" hreflang="ru" lang="ru" th:href="${languageLinks.ru}" th:text="#{lang.ru}">RU</a>
