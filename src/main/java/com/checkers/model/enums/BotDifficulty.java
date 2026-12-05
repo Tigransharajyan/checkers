@@ -1,8 +1,8 @@
 package com.checkers.model.enums;
 
 /**
- * EASY, MEDIUM and HARD levels controlling search depth, top-candidate group size and a short
- * presentation delay.
+ * Bot strength: EASY (shallow look-ahead with beginner oversights), MEDIUM (four-ply search with
+ * occasional small inaccuracies) and HARD (time-limited deep search). See BotService.
  */
 public enum BotDifficulty {
     EASY,

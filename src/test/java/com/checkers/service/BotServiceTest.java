@@ -11,6 +11,10 @@ import com.checkers.model.enums.PieceColor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Random;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -73,5 +77,88 @@ class BotServiceTest {
         EngineMove move = botService.chooseMove(board, BotDifficulty.HARD);
         assertNotNull(move);
         assertTrue(move.isCapture());
+    }
+
+    /**
+     * Every level, from every position of many random games, answers with a move from the rules
+     * engine's legal list (so mandatory capture and full capture chains are always respected).
+     */
+    @Test
+    void everyLevelPlaysOnlyLegalMovesThroughoutRandomGames() {
+        BotService fastBot = new BotService(new Random(11), 15);
+        Random random = new Random(7);
+        int checked = 0;
+        for (int game = 0; game < 12; game++) {
+            Board board = engine.createInitialBoard();
+            for (int ply = 0; ply < 120 && !engine.legalMoves(board).isEmpty(); ply++) {
+                List<EngineMove> legal = engine.legalMoves(board);
+                for (BotDifficulty level : BotDifficulty.values()) {
+                    assertThat(legal).contains(fastBot.chooseMove(board, level));
+                    checked++;
+                }
+                board = engine.applyMove(board, legal.get(random.nextInt(legal.size())).pathAlgebraic()).board();
+            }
+        }
+        assertThat(checked).isGreaterThan(1_000);
+    }
+
+    /**
+     * Gives one man to take two: after e3-d4 Black must capture c5xe3, and d2xf4xh6 takes the
+     * capturing man and g5. Only a bot that looks past the sacrifice finds it.
+     */
+    @Test
+    void hardFindsTwoForOneShot() {
+        Board board = position(PieceColor.WHITE,
+                "e3", "WM", "d2", "WM", "c1", "WM", "f2", "WM", "g1", "WM",
+                "c5", "BM", "g5", "BM", "a7", "BM", "b8", "BM");
+
+        EngineMove move = new BotService(new Random(1), 300).chooseMove(board, BotDifficulty.HARD);
+
+        assertThat(move.toString()).isEqualTo("e3-d4");
+    }
+
+    /**
+     * c3-d4 walks into e5xc3 for nothing. HARD and MEDIUM never play it; EASY sometimes does, the
+     * kind of oversight a beginner makes, but not every time.
+     */
+    @Test
+    void onlyEasyEverHangsAMan() {
+        Board board = position(PieceColor.WHITE, "c3", "WM", "a1", "WM", "e5", "BM", "h8", "BM");
+        BotService bot = new BotService(new Random(5), 100);
+
+        assertThat(bot.chooseMove(board, BotDifficulty.HARD).toString()).isNotEqualTo("c3-d4");
+        int mediumBlunders = 0;
+        int easyBlunders = 0;
+        int tries = 300;
+        for (int i = 0; i < tries; i++) {
+            mediumBlunders += "c3-d4".equals(bot.chooseMove(board, BotDifficulty.MEDIUM).toString()) ? 1 : 0;
+            easyBlunders += "c3-d4".equals(bot.chooseMove(board, BotDifficulty.EASY).toString()) ? 1 : 0;
+        }
+        assertThat(mediumBlunders).isZero();
+        assertThat(easyBlunders).isBetween(tries / 20, tries * 2 / 3);
+    }
+
+    /**
+     * A hard bot answer, from the opening and with the full production budget, stays within the
+     * time the interface can wait for.
+     */
+    @Test
+    void hardAnswersWithinItsTimeBudget() {
+        Board board = engine.createInitialBoard();
+        long start = System.nanoTime();
+
+        EngineMove move = botService.chooseMove(board, BotDifficulty.HARD);
+
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+        assertThat(engine.legalMoves(board)).contains(move);
+        assertThat(elapsedMs).isLessThan(BotService.HARD_TIME_BUDGET_MS + 500);
+    }
+
+    private static Board position(PieceColor turn, String... squaresAndCodes) {
+        Board board = new Board(turn);
+        for (int i = 0; i < squaresAndCodes.length; i += 2) {
+            board.set(Square.parse(squaresAndCodes[i]), Piece.fromCode(squaresAndCodes[i + 1]));
+        }
+        return board;
     }
 }

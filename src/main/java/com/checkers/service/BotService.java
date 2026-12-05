@@ -3,68 +3,91 @@ package com.checkers.service;
 import com.checkers.engine.Board;
 import com.checkers.engine.CheckersRulesEngine;
 import com.checkers.engine.EngineMove;
-import com.checkers.engine.GameOutcome;
-import com.checkers.engine.MoveResult;
-import com.checkers.engine.Piece;
-import com.checkers.engine.PieceType;
-import com.checkers.engine.Square;
+import com.checkers.engine.ai.Evaluator;
+import com.checkers.engine.ai.FastMove;
+import com.checkers.engine.ai.Position;
+import com.checkers.engine.ai.Searcher;
 import com.checkers.model.enums.BotDifficulty;
 import com.checkers.model.enums.PieceColor;
 import com.checkers.websocket.dto.MoveMessage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
 
 /**
- * Minimax bot with alpha-beta pruning. EASY/MEDIUM/HARD search two/four/six plies and choose
- * randomly among the top five/three/one candidates.
+ * Bot opponent with three distinct playing styles over one bitboard alpha-beta engine.
+ * <ul>
+ *   <li>EASY looks two plies ahead without resolving exchanges, sometimes only one ply (so it
+ *   overlooks the reply to its move), and picks moves with a soft preference for better scores. It
+ *   plays sensible-looking moves but drops pieces to simple shots.</li>
+ *   <li>MEDIUM searches four plies plus forced captures, with the full evaluation, and now and then
+ *   plays a slightly inferior move.</li>
+ *   <li>HARD runs iterative deepening with a transposition table and move ordering under a time
+ *   budget, always playing the best move found.</li>
+ * </ul>
+ * Every level only ever plays moves from the rules engine's legal list.
  */
 @Service
+@Slf4j
 public class BotService {
 
-    // Heuristic units, not win probabilities: a king is valued at about 2.8 men.
-    private static final int MAN_VALUE = 100;
-    private static final int KING_VALUE = 280;
-    private static final int MOBILITY_WEIGHT = 3;
-    private static final int WIN_SCORE = 100_000;
+    static final long HARD_TIME_BUDGET_MS = 1_000L;
+    private static final int HARD_MAX_DEPTH = 64;
+    private static final int HARD_TT_BITS = 20;
+
+    private static final int MEDIUM_DEPTH = 4;
+    private static final int MEDIUM_TT_BITS = 16;
+    private static final double MEDIUM_SLIP_CHANCE = 0.15;
+    private static final int MEDIUM_SLIP_MARGIN = 35;
+
+    private static final int EASY_DEPTH = 2;
+    private static final int EASY_TT_BITS = 10;
+    private static final double EASY_OVERSIGHT_CHANCE = 0.35;
+    /** Softmax temperature in evaluation units: a move a man worse is picked e^-2.5 as often. */
+    private static final double EASY_TEMPERATURE = 40.0;
+
+    private static final int DRAW_EVAL_WINDOW = 60;
+    private static final int DRAW_MAX_PIECES = 7;
 
     private final CheckersRulesEngine rulesEngine = new CheckersRulesEngine();
+    private final RandomGenerator fixedRandom;
+    private final long hardBudgetMs;
+
+    public BotService() {
+        this(null, HARD_TIME_BUDGET_MS);
+    }
 
     /**
-     * Scores legal continuations with minimax and alpha-beta pruning. Difficulty controls depth and
-     * how many top candidates participate in the random choice. Returns null when no legal move
-     * exists.
+     * Test hook: a seeded random source makes EASY/MEDIUM reproducible, and a shorter HARD budget
+     * keeps bot-versus-bot matches fast. A null random source uses ThreadLocalRandom.
+     */
+    BotService(RandomGenerator random, long hardBudgetMs) {
+        this.fixedRandom = random;
+        this.hardBudgetMs = hardBudgetMs;
+    }
+
+    /**
+     * Chooses a legal move for the side to move at the given difficulty (MEDIUM when null).
+     * Returns null when no legal move exists.
      */
     public EngineMove chooseMove(Board board, BotDifficulty difficulty) {
         List<EngineMove> legal = rulesEngine.legalMoves(board);
         if (legal.isEmpty()) {
             return null;
         }
-
-        BotDifficulty level = difficulty == null ? BotDifficulty.MEDIUM : difficulty;
-        int depth = depthFor(level);
-        int topN = topNFor(level);
-        PieceColor botColor = board.turn();
-
-        List<ScoredMove> scored = new ArrayList<>(legal.size());
-        int alpha = Integer.MIN_VALUE / 2;
-        int beta = Integer.MAX_VALUE / 2;
-
-        // At the root, try a bot move and then assume the opponent chooses its strongest reply.
-        for (EngineMove move : legal) {
-            Board next = apply(board, move);
-            int score = minimax(next, depth - 1, alpha, beta, false, botColor);
-            scored.add(new ScoredMove(move, score));
-            alpha = Math.max(alpha, score);
+        if (legal.size() == 1) {
+            return legal.get(0);
         }
-
-        // Apply randomness after search, and only within the top-scored candidate group.
-        scored.sort(Comparator.comparingInt(ScoredMove::score).reversed());
-        int limit = Math.min(topN, scored.size());
-        return scored.get(ThreadLocalRandom.current().nextInt(limit)).move();
+        Position root = Position.from(board);
+        FastMove choice = switch (difficulty == null ? BotDifficulty.MEDIUM : difficulty) {
+            case EASY -> chooseEasy(root);
+            case MEDIUM -> chooseMedium(root);
+            case HARD -> chooseHard(root);
+        };
+        return toEngineMove(choice, legal);
     }
 
     /**
@@ -76,14 +99,15 @@ public class BotService {
     }
 
     /**
-     * Returns a small randomized response delay for the chosen difficulty. This presentation delay
-     * is separate from search depth.
+     * Returns a small randomized presentation delay. HARD already spends up to its time budget
+     * searching, so its extra pause is the shortest.
      */
     public long thinkingDelayMs(BotDifficulty difficulty) {
+        RandomGenerator random = random();
         return switch (difficulty == null ? BotDifficulty.MEDIUM : difficulty) {
-            case EASY -> 300L + ThreadLocalRandom.current().nextLong(400);
-            case MEDIUM -> 600L + ThreadLocalRandom.current().nextLong(700);
-            case HARD -> 900L + ThreadLocalRandom.current().nextLong(900);
+            case EASY -> 500L + random.nextLong(600);
+            case MEDIUM -> 500L + random.nextLong(700);
+            case HARD -> 200L + random.nextLong(400);
         };
     }
 
@@ -95,149 +119,71 @@ public class BotService {
         int pieces = board.countPieces(PieceColor.WHITE) + board.countPieces(PieceColor.BLACK);
         boolean whiteKing = board.occupiedAlgebraic().containsValue("WK");
         boolean blackKing = board.occupiedAlgebraic().containsValue("BK");
-        return pieces <= 7 && whiteKing && blackKing
+        return pieces <= DRAW_MAX_PIECES && whiteKing && blackKing
                 && rulesEngine.legalMoves(board).stream().noneMatch(EngineMove::isCapture)
-                && Math.abs(evaluate(board, PieceColor.BLACK)) <= 60;
+                && Math.abs(Evaluator.evaluate(Position.from(board))) <= DRAW_EVAL_WINDOW;
     }
 
-    /**
-     * Alternates the bot's maximizing turns with the opponent's minimizing replies until the depth
-     * limit. Alpha and beta bound known alternatives; branches that cannot improve the ancestor's
-     * choice are skipped.
-     */
-    private int minimax(Board board, int depth, int alpha, int beta, boolean maximizing, PieceColor botColor) {
-        rulesEngine.refreshOutcome(board);
-        GameOutcome outcome = board.outcome();
-        if (outcome != GameOutcome.IN_PROGRESS) {
-            return terminalScore(outcome, botColor);
+    private FastMove chooseEasy(Position root) {
+        RandomGenerator random = random();
+        // Sometimes the easy bot does not consider the reply at all, like a beginner who only
+        // looks at their own move.
+        int depth = random.nextDouble() < EASY_OVERSIGHT_CHANCE ? 1 : EASY_DEPTH;
+        List<Searcher.ScoredMove> scored = new Searcher(false, EASY_TT_BITS).scoreAll(root, depth);
+        int best = scored.get(0).score();
+        double[] weights = new double[scored.size()];
+        double total = 0;
+        for (int i = 0; i < weights.length; i++) {
+            weights[i] = Math.exp((scored.get(i).score() - best) / EASY_TEMPERATURE);
+            total += weights[i];
         }
-        // At the search horizon there is no proved result, so use the static heuristic evaluation.
-        if (depth <= 0) {
-            return evaluate(board, botColor);
-        }
-
-        List<EngineMove> moves = rulesEngine.legalMoves(board);
-        if (moves.isEmpty()) {
-            return evaluate(board, botColor);
-        }
-
-        // On a bot turn maximize the score; alpha bounds the best result already achievable.
-        if (maximizing) {
-            int best = Integer.MIN_VALUE / 2;
-            for (EngineMove move : moves) {
-                int score = minimax(apply(board, move), depth - 1, alpha, beta, false, botColor);
-                best = Math.max(best, score);
-                alpha = Math.max(alpha, best);
-                if (beta <= alpha) {
-                    // This branch cannot change the ancestor's choice, so skip its remaining
-                    // alternatives.
-                    break;
-                }
-            }
-            return best;
-        }
-
-        // On an opponent turn minimize the score, assuming play against the bot's interests.
-        int best = Integer.MAX_VALUE / 2;
-        for (EngineMove move : moves) {
-            int score = minimax(apply(board, move), depth - 1, alpha, beta, true, botColor);
-            best = Math.min(best, score);
-            beta = Math.min(beta, best);
-            if (beta <= alpha) {
-                break;
+        double pick = random.nextDouble() * total;
+        for (int i = 0; i < weights.length; i++) {
+            pick -= weights[i];
+            if (pick <= 0) {
+                return scored.get(i).move();
             }
         }
-        return best;
+        return scored.get(0).move();
     }
 
-    /**
-     * Applies a search move through the same engine used for real games. An engine-generated move
-     * being rejected indicates an internal inconsistency.
-     */
-    private Board apply(Board board, EngineMove move) {
-        MoveResult result = rulesEngine.applyMove(board, move.pathAlgebraic());
-        if (!result.success()) {
-            throw new IllegalStateException("Illegal move generated by engine: " + move);
+    private FastMove chooseMedium(Position root) {
+        List<Searcher.ScoredMove> scored = new Searcher(true, MEDIUM_TT_BITS).scoreAll(root, MEDIUM_DEPTH);
+        Searcher.ScoredMove best = scored.get(0);
+        RandomGenerator random = random();
+        if (Math.abs(best.score()) >= Searcher.WIN / 2 || random.nextDouble() >= MEDIUM_SLIP_CHANCE) {
+            return best.move();
         }
-        return result.board();
+        // An occasional small inaccuracy: a different move that looks nearly as good.
+        List<Searcher.ScoredMove> close = scored.stream()
+                .skip(1)
+                .filter(candidate -> candidate.score() >= best.score() - MEDIUM_SLIP_MARGIN)
+                .toList();
+        return close.isEmpty() ? best.move() : close.get(random.nextInt(close.size())).move();
+    }
+
+    private FastMove chooseHard(Position root) {
+        Searcher.Result result = new Searcher(true, HARD_TT_BITS).searchBest(root, HARD_MAX_DEPTH, hardBudgetMs);
+        log.debug("Hard bot: depth {}, score {}, nodes {}", result.depth(), result.score(), result.nodes());
+        return result.move();
     }
 
     /**
-     * Estimates the position from the bot's perspective using material, man advancement and
-     * mobility difference. Kings are worth more than men; a positive score favors the bot.
+     * Maps the search move back to the rules engine's move with the same full path. The generators
+     * are tested to agree; if they ever do not, a legal move is still played.
      */
-    private int evaluate(Board board, PieceColor botColor) {
-        int material = 0;
-        for (int r = 0; r < Square.SIZE; r++) {
-            for (int f = 0; f < Square.SIZE; f++) {
-                Square sq = Square.of(f, r);
-                Piece piece = board.get(sq);
-                if (piece == null) {
-                    continue;
-                }
-                int value = piece.type() == PieceType.KING ? KING_VALUE : MAN_VALUE;
-                // Give men a small bonus for advancement toward promotion.
-                if (piece.type() == PieceType.MAN) {
-                    value += piece.color() == PieceColor.WHITE ? r * 2 : (7 - r) * 2;
-                }
-                material += piece.color() == botColor ? value : -value;
+    private EngineMove toEngineMove(FastMove choice, List<EngineMove> legal) {
+        List<String> path = choice.pathAlgebraic();
+        for (EngineMove move : legal) {
+            if (move.pathAlgebraic().equals(path)) {
+                return move;
             }
         }
-        // Mobility favors the side with more available alternatives.
-        int myMoves = countMoves(board, botColor);
-        int oppMoves = countMoves(board, botColor == PieceColor.WHITE ? PieceColor.BLACK : PieceColor.WHITE);
-        return material + MOBILITY_WEIGHT * (myMoves - oppMoves);
+        log.warn("Bot move {} is not in the rules engine's legal list; playing {}", choice, legal.get(0));
+        return legal.get(0);
     }
 
-    /**
-     * Counts legal moves for the supplied side on a board copy without changing the actual side to
-     * move.
-     */
-    private int countMoves(Board board, PieceColor side) {
-        Board probe = board.copy();
-        probe.setTurn(side);
-        return rulesEngine.legalMoves(probe).size();
-    }
-
-    /**
-     * Converts a finished outcome to a large positive or negative bot-relative score, or zero for a
-     * draw.
-     */
-    private int terminalScore(GameOutcome outcome, PieceColor botColor) {
-        return switch (outcome) {
-            case WHITE_WINS -> botColor == PieceColor.WHITE ? WIN_SCORE : -WIN_SCORE;
-            case BLACK_WINS -> botColor == PieceColor.BLACK ? WIN_SCORE : -WIN_SCORE;
-            case DRAW -> 0;
-            case IN_PROGRESS -> 0;
-        };
-    }
-
-    /**
-     * Sets minimax depth to two plies for EASY, four for MEDIUM and six for HARD.
-     */
-    private int depthFor(BotDifficulty level) {
-        return switch (level) {
-            case EASY -> 2;
-            case MEDIUM -> 4;
-            case HARD -> 6;
-        };
-    }
-
-    /**
-     * Sets the best-candidate group size to five, three or one. Easy and medium retain variation;
-     * hard selects the highest-scored candidate.
-     */
-    private int topNFor(BotDifficulty level) {
-        return switch (level) {
-            case EASY -> 5;
-            case MEDIUM -> 3;
-            case HARD -> 1;
-        };
-    }
-
-    /**
-     * Internal bot candidate paired with its search score for sorting.
-     */
-    private record ScoredMove(EngineMove move, int score) {
+    private RandomGenerator random() {
+        return fixedRandom != null ? fixedRandom : ThreadLocalRandom.current();
     }
 }
