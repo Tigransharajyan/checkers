@@ -3,8 +3,8 @@
   --game-nav-width: var(--sidebar-width);
   --game-topbar-height: 0px;
   /* The walnut frame is a box-shadow and takes no layout space; these margins keep it off the player bars. */
-  --board-frame-top: 6px;
-  --board-frame-bottom: 10px;
+  --board-frame-top: 12px;
+  --board-frame-bottom: 16px;
   --game-panel-size: clamp(300px,26vw,420px);
   --game-board-size: min(880px,calc(100svh - var(--game-topbar-height) - 140px - var(--board-frame-top) - var(--board-frame-bottom)),calc(100vw - var(--game-nav-width) - var(--game-panel-size) - 72px));
 }
@@ -180,6 +180,6 @@
 
 /* Phones and short landscape screens get a slimmer frame, so it neither crowds the player bars nor the screen edge. */
 @media (max-width: 600px), (max-height: 600px) {
-  .game-page { --board-frame-top: 4px; --board-frame-bottom: 8px; }
+  .game-page { --board-frame-top: 9px; --board-frame-bottom: 13px; }
   .game-page .board-wrap { box-shadow: 0 0 0 2px var(--board-rim), 0 0 0 7px var(--board-border), 0 0 0 8px #2c1d13, 0 3px 0 8px #2c1d13, 0 20px 36px -18px #4a3223b3; }
 }

@@ -99,14 +99,17 @@
 .preview-player { gap: 10px; min-height: 52px; align-items: center; font-size: 16px; font-weight: 700; color: var(--ink-secondary); }
 .preview-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1px var(--line-strong), 0 2px 4px -2px #4a322340; }
 .preview-avatar svg { width: 20px; height: 20px; }
-.preview-player-self { padding-top: 18px; }
+/* The frame is a box-shadow that takes no layout space: 14px around, 19px below. The padding clears it plus a gap. */
+.preview-player-self { padding-top: 32px; }
 .preview-player-self .preview-avatar { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--brass); }
-.preview-player:not(.preview-player-self) { padding-bottom: 18px; }
+.preview-player:not(.preview-player-self) { padding-bottom: 26px; }
+/* A 44px tap target cannot sit inline in a sentence without stretching its line, so the link takes its own line. */
+.home-progress-empty a { display: flex; width: fit-content; margin: 0; }
 .preview-variant { margin-left: auto; padding: 4px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); color: var(--muted); font-size: 14px; font-weight: 500; background: var(--surface); }
 
 /* ---------- /play launcher: the board on the table, a menu card beside it ---------- */
 .play-launcher-content { padding: 16px 18px 24px; }
-.play-launcher-grid { width: 100%; max-width: 1120px !important; margin: 0; grid-template-columns: minmax(0,min(728px,calc(100svh - 152px))) 340px; gap: 40px; align-items: start; }
+.play-launcher-grid { width: 100%; max-width: 1120px !important; margin: 0; grid-template-columns: minmax(0,min(728px,calc(100svh - 176px))) 340px; gap: 40px; align-items: start; }
 .play-launcher-board { display: block; padding: 0 12px; }
 .play-launcher-board .lobby-table { max-width: none; }
 .play-launcher-options {
@@ -258,7 +261,10 @@
 .page-heading h1, .mode-page-head h1, .page-title-row h1, .faq-head-bar h1, .progress-heading h1 { font-size: clamp(36px,3.4vw,50px); font-weight: 800; letter-spacing: -.02em; }
 .page-heading p, .mode-page-head p, .faq-head-bar p, .history-intro { font-size: 18px; color: var(--ink-secondary); }
 .task-board-card .board-wrap, .game-page .board-wrap { border: 0; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 2px var(--board-rim), 0 0 0 11px var(--board-border), 0 0 0 12px #2c1d13, 0 4px 0 12px #2c1d13, 0 30px 50px -22px #4a3223b3; }
-.task-board-card .board-frame { padding: 14px 14px 0 0; }
+/* The frame reaches 12px out (16px below), so the coordinate gutters are widened past it and the labels sit outside the wood. */
+.task-board-card .board-frame { padding: 14px 14px 0 0; grid-template-columns: 38px minmax(0,1fr); grid-template-rows: minmax(0,1fr) 42px; }
+.task-board-card .rank-labels { padding-right: 12px; }
+.task-board-card .file-labels { padding-top: 16px; }
 .rank-labels, .file-labels { color: var(--muted); font: 700 14px/1 var(--font); }
 .task-feedback { border-radius: 10px; border-left-width: 4px; }
 .task-feedback.ok { border-color: var(--accent); }
