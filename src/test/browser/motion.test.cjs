@@ -148,21 +148,17 @@ test(
         steps: 12,
       });
       await p.mouse.up();
-      const drop = await p.evaluate(() => {
-        const g = qaRoot.querySelector(".piece-motion"),
-          s = qaRoot.querySelector("[data-square=b2]");
-        if (!g) throw new Error("No retained drop visual");
-        const a = g.getBoundingClientRect(),
-          b = s.getBoundingClientRect();
-        return Math.hypot(
-          a.x + a.width / 2 - b.x - b.width / 2,
-          a.y + a.height / 2 - b.y - b.height / 2,
-        );
-      });
-      assert(drop < 5, "Drop snapped back " + drop);
-      await p.waitForFunction(() => ui.getBoard().squares.b2 === "WM");
+      // The server confirms 200 ms later; the dropped piece is already in place.
+      const drop = await p.evaluate(() => ({
+        motion: !!qaRoot.querySelector(".piece-motion"),
+        target: qaRoot.querySelector("[data-square=b2] .piece")?.dataset.code,
+        source: !!qaRoot.querySelector("[data-square=a1] .piece"),
+        board: ui.getBoard().squares.b2,
+      }));
+      assert.deepEqual(drop, { motion: false, target: "WM", source: false, board: "WM" });
+      await p.waitForTimeout(300);
       assert.equal(await p.evaluate(() => moveCount), 1);
-      console.log("PASS drag drop continues from the released position");
+      console.log("PASS drag drop lands on release and confirmation stays silent");
       await p.emulateMedia({ reducedMotion: "reduce" });
       await p.evaluate(async () => {
         await ui.setBoard({ turn: "WHITE", squares: { a1: "WM", h8: "BM" } });

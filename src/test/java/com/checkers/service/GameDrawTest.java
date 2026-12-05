@@ -111,6 +111,26 @@ class GameDrawTest {
     }
 
     /**
+     * A move event carries the legal paths of the side now to move, so its client can play without
+     * a separate legal-moves request; a finished game offers none.
+     */
+    @Test
+    void moveEventCarriesTheNextSidesLegalMoves() {
+        begin(GameMode.FRIEND, board("c3", "WM", "f6", "BM", "h8", "BM"));
+        GameEventMessage event = play("c3", "d4");
+        List<List<String>> expected = rules.legalMoves(Board.fromJson(game.getBoardState())).stream()
+                .map(EngineMove::pathAlgebraic).toList();
+        assertEquals(EventType.MOVE_MADE, event.getType());
+        assertFalse(expected.isEmpty());
+        assertEquals(expected, event.getData().get("legalMoves"));
+
+        begin(GameMode.FRIEND, board("c3", "WM", "d4", "BM"));
+        GameEventMessage finished = play("c3", "e5");
+        assertEquals(EventType.GAME_FINISHED, finished.getType());
+        assertFalse(finished.getData().containsKey("legalMoves"));
+    }
+
+    /**
      * Checks repetition completion in BOT, FRIEND and MATCHMAKING, with exactly one draw update and
      * no accidental human loss.
      */

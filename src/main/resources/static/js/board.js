@@ -73,6 +73,38 @@ Checkers.BoardUI = (function () {
     return f >= 0 && f < 8 && r >= 0 && r < 8 && (f + r) % 2 === 0;
   }
 
+  /**
+   * Returns the squares after playing path for the piece on its first square: opposing pieces
+   * jumped over are removed and a man that reaches the far rank is crowned. Null if no piece.
+   */
+  function applyPathToSquares(squares, path) {
+    let code = squares[path[0]];
+    if (!code || path.length < 2) return null;
+    const position = { ...squares };
+    delete position[path[0]];
+    for (let step = 1; step < path.length; step++) {
+      const from = path[step - 1], to = path[step];
+      const distance = Math.abs(to.charCodeAt(0) - from.charCodeAt(0));
+      const df = Math.sign(to.charCodeAt(0) - from.charCodeAt(0));
+      const dr = Math.sign(Number(to[1]) - Number(from[1]));
+      for (let offset = 1; offset < distance; offset++) {
+        const square = String.fromCharCode(from.charCodeAt(0) + df * offset) + (Number(from[1]) + dr * offset);
+        if (position[square]?.[0] !== code[0]) delete position[square];
+      }
+      if (code[1] === 'M' && to[1] === (code[0] === 'W' ? '8' : '1')) code = code[0] + 'K';
+    }
+    position[path.at(-1)] = code;
+    return position;
+  }
+
+  /** The position a move leads to, with the turn passed to the other side; null without a piece. */
+  function applyPath(boardState, path) {
+    const board = parseBoard(boardState);
+    const squares = applyPathToSquares(board.squares || {}, path || []);
+    if (!squares) return null;
+    return { ...board, turn: board.squares[path[0]][0] === 'W' ? 'BLACK' : 'WHITE', squares };
+  }
+
   function pathsEqual(a, b) {
     return !!(a && b && a.length === b.length && a.every((s, i) => s === b[i]));
   }
@@ -145,24 +177,11 @@ Checkers.BoardUI = (function () {
     }
 
     function projectedSquares() {
-      const position = { ...state.board.squares };
+      let position = { ...state.board.squares };
       if (!state.premoveMode || state.animating) return position;
       for (const path of state.premoves) {
-        let code = position[path[0]];
-        if (!code || code[0] !== ownColorChar()) break;
-        delete position[path[0]];
-        for (let step = 1; step < path.length; step++) {
-          const from = path[step - 1], to = path[step];
-          const distance = Math.abs(to.charCodeAt(0) - from.charCodeAt(0));
-          const df = Math.sign(to.charCodeAt(0) - from.charCodeAt(0));
-          const dr = Math.sign(Number(to[1]) - Number(from[1]));
-          for (let offset = 1; offset < distance; offset++) {
-            const square = String.fromCharCode(from.charCodeAt(0) + df * offset) + (Number(from[1]) + dr * offset);
-            if (position[square]?.[0] !== code[0]) delete position[square];
-          }
-          if (code[1] === 'M' && to[1] === (code[0] === 'W' ? '8' : '1')) code = code[0] + 'K';
-        }
-        position[path.at(-1)] = code;
+        if (position[path[0]]?.[0] !== ownColorChar()) break;
+        position = applyPathToSquares(position, path) || position;
       }
       return position;
     }
@@ -317,7 +336,7 @@ Checkers.BoardUI = (function () {
             }
             piece.classList.toggle('must-capture', mandatorySources.has(alg) && !state.selected && !dragFrom);
             piece.classList.toggle('is-drag-source', dragFrom === alg);
-            piece.classList.toggle('is-motion-source', !!pendingMove && pendingMove.path[0] === alg);
+            piece.classList.toggle('is-motion-source', !!pendingMove && !pendingMove.landed && pendingMove.path[0] === alg);
             if (isMovableSquare(alg)) sq.classList.add('can-move');
           }
           if (renderedFlip !== state.flip) row.appendChild(sq);
@@ -717,11 +736,12 @@ Checkers.BoardUI = (function () {
         enqueuePremove(path);
         return;
       }
-      render();
+      // A dropped piece lands (and sounds) first; the board is redrawn right after, in the same task.
+      if (!state.onMove || !(path.length === 2 && releaseRect)) render();
       if (state.onMove) {
-        previewMove(path, releaseRect);
+        const pending = previewMove(path, releaseRect);
         releaseRect = null;
-        if (state.onMove(path) === false) cancelPendingMove();
+        if (state.onMove(path) === false && pendingMove === pending) cancelPendingMove();
       }
     }
 
@@ -820,10 +840,22 @@ Checkers.BoardUI = (function () {
       root.querySelectorAll('.is-motion-source').forEach(piece => piece.classList.remove('is-motion-source'));
     }
 
+    /** Stops any motion and rolls an unconfirmed local move back to the position before it. */
     function cancelPendingMove() {
-      if (pendingMove) clearTimeout(pendingMove.timeout);
+      const pending = pendingMove;
       pendingMove = null;
       cancelMotion();
+      if (pending) {
+        clearTimeout(pending.timeout);
+        state.board = pending.before;
+        state.legal = pending.legal;
+        state.lastFrom = pending.lastFrom;
+        state.lastTo = pending.lastTo;
+        state.premoves = [];
+        state.selected = null;
+        state.partial = [];
+        if (state.drag) { stopDragListeners(); endDrag(); }
+      }
       state.animating = false;
       render();
     }
@@ -832,6 +864,11 @@ Checkers.BoardUI = (function () {
       const source = root.querySelector('[data-square="' + path[0] + '"] .piece');
       if (!source || document.visibilityState === 'hidden') return;
       const kind = isCapturePath(path, state.board) ? 'capture' : 'move';
+      // A piece dropped on its destination has already arrived: it lands, and sounds, on release.
+      if (path.length === 2 && droppedRect) {
+        options?.onLand?.(kind);
+        return;
+      }
       const current = { element: null, animations: [], cancelled: false };
       motion = current;
       if (prefersReducedMotion()) {
@@ -854,9 +891,8 @@ Checkers.BoardUI = (function () {
       source.classList.add('is-motion-source');
       current.element = element;
       // A dragged capture still visits each landing square in its legal path.
-      const release = path.length === 2 && droppedRect;
-      let x = (release || rect).left - boardRect.left;
-      let y = (release || rect).top - boardRect.top;
+      let x = rect.left - boardRect.left;
+      let y = rect.top - boardRect.top;
       element.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       const destinations = path.slice(1);
       for (const destination of destinations) {
@@ -866,7 +902,7 @@ Checkers.BoardUI = (function () {
         const toX = center.x - rect.width / 2;
         const toY = center.y - rect.height / 2;
         const distance = Math.hypot(toX - x, toY - y) / (boardRect.width / 8);
-        const duration = release ? 90 : Math.min(300, 145 + distance * 24);
+        const duration = Math.min(300, 145 + distance * 24);
         const animation = element.animate([
           { transform: `translate3d(${x}px, ${y}px, 0)` },
           { transform: `translate3d(${toX}px, ${toY}px, 0)` }
@@ -881,44 +917,90 @@ Checkers.BoardUI = (function () {
       }
     }
 
+    /**
+     * Plays the player's own move at once, without waiting for the server: the piece travels (or,
+     * when dropped, has already arrived), captured pieces go, and the position becomes the one
+     * the move leads to. The server's confirmation is then reconciled silently in applyBoard.
+     */
     function previewMove(path, droppedRect) {
+      const after = applyPath(state.board, path);
+      const pending = {
+        path: path.slice(),
+        before: state.board,
+        after,
+        legal: state.legal,
+        lastFrom: state.lastFrom,
+        lastTo: state.lastTo,
+        landed: false,
+        animation: null,
+        timeout: null
+      };
+      pendingMove = pending;
       state.animating = true;
-      pendingMove = { path: path.slice(), animation: null, timeout: null };
-      pendingMove.animation = animatePath(path, droppedRect);
-      pendingMove.timeout = setTimeout(() => {
+      // The position has changed, so moves that were legal before it are no longer offered.
+      state.legal = [];
+      pending.animation = animatePath(path, droppedRect).then(() => landPendingMove(pending));
+      pending.timeout = setTimeout(() => {
+        if (pendingMove !== pending) return;
         cancelPendingMove();
         options?.onSyncNeeded?.();
       }, 10000);
+      return pending;
+    }
+
+    function landPendingMove(pending) {
+      if (pendingMove !== pending || pending.landed) return;
+      pending.landed = true;
+      cancelMotion();
+      if (pending.after) state.board = pending.after;
+      state.lastFrom = pending.path[0];
+      state.lastTo = pending.path.at(-1);
+      state.animating = false;
+      render();
     }
 
     function samePosition(a, b) {
       const left = a.squares || {}, right = b.squares || {};
-      return a.turn === b.turn && a.outcome === b.outcome &&
+      return a.turn === b.turn && (a.outcome || 'IN_PROGRESS') === (b.outcome || 'IN_PROGRESS') &&
         Object.keys(left).length === Object.keys(right).length &&
         Object.keys(left).every(square => left[square] === right[square]);
+    }
+
+    /**
+     * The server confirmed the local move: keep what the player already sees, adopting the
+     * authoritative position without a second animation or sound.
+     */
+    async function confirmPendingMove(pending, next) {
+      clearTimeout(pending.timeout);
+      await pending.animation;
+      if (pendingMove !== pending) return false;
+      pendingMove = null;
+      const unchanged = samePosition(state.board, next);
+      state.board = next;
+      state.lastFrom = pending.path[0];
+      state.lastTo = pending.path.at(-1);
+      if (!unchanged) {
+        invalidatePremoveIfBroken();
+        if (!state.animating) render();
+      }
+      return true;
     }
 
     async function applyBoard(next, lastMove) {
       const path = lastMove?.path?.length >= 2 ? lastMove.path :
         (lastMove?.from && lastMove?.to ? [lastMove.from, lastMove.to] : []);
+      if (pendingMove && pathsEqual(path, pendingMove.path) && await confirmPendingMove(pendingMove, next)) return;
+      // Anything else while a local move is unconfirmed means the server disagrees: roll back first.
+      if (pendingMove) cancelPendingMove();
       if (samePosition(state.board, next)) return;
       state.animating = true;
       if (state.premoveMode && state.premoves.length) render();
       if (state.drag) { stopDragListeners(); endDrag(); }
       state.selected = null;
       state.partial = [];
-      const matchesPending = pendingMove && pathsEqual(path, pendingMove.path);
-      if (matchesPending) {
-        clearTimeout(pendingMove.timeout);
-        await pendingMove.animation;
-      } else {
-        if (pendingMove) cancelPendingMove();
-        state.animating = true;
-        if (path.length >= 2 && state.board.squares[path[0]]) await animatePath(path);
-      }
+      if (path.length >= 2 && state.board.squares[path[0]]) await animatePath(path);
       // A duplicate websocket snapshot never restarts an animation. Captures and
       // promotion are committed atomically from the authoritative engine state.
-      pendingMove = null;
       cancelMotion();
       state.board = next;
       if (path.length) { state.lastFrom = path[0]; state.lastTo = path[path.length - 1]; }
@@ -1002,5 +1084,5 @@ Checkers.BoardUI = (function () {
     };
   }
 
-  return { create, parseBoard, algebraic, isCapturePath, pathsEqual, matchPremove, matchPremoveQueue };
+  return { create, parseBoard, applyPath, algebraic, isCapturePath, pathsEqual, matchPremove, matchPremoveQueue };
 })();

@@ -174,8 +174,14 @@ public class GameService {
         if (game.getStatus() != GameStatus.IN_PROGRESS || game.getBoardState() == null) {
             return List.of();
         }
-        Board board = Board.fromJson(game.getBoardState());
-        return rulesEngine.legalMoves(board).stream()
+        return legalPaths(game.getBoardState());
+    }
+
+    /**
+     * Returns every complete legal path for the side to move in the serialized position.
+     */
+    private List<List<String>> legalPaths(String boardState) {
+        return rulesEngine.legalMoves(Board.fromJson(boardState)).stream()
                 .map(EngineMove::pathAlgebraic)
                 .toList();
     }
@@ -681,8 +687,8 @@ public class GameService {
     }
 
     /**
-     * Builds the shared event with path, board, turn and draw offer. Includes the result and uses
-     * GAME_FINISHED instead of MOVE_MADE for completed games.
+     * Builds the shared event with path, board, turn, draw offer and the next side's legal paths.
+     * Includes the result and uses GAME_FINISHED instead of MOVE_MADE for completed games.
      */
     private GameEventMessage buildMoveEvent(Game game, User player, EngineMove move, boolean bot) {
         Map<String, Object> data = new HashMap<>();
@@ -702,6 +708,9 @@ public class GameService {
         if (game.getStatus() == GameStatus.FINISHED) {
             data.put("winnerId", game.getWinner() != null ? game.getWinner().getId() : null);
             data.put("reason", game.getFinishReason());
+        } else {
+            // The side to move can play at once instead of asking for its legal moves first.
+            data.put("legalMoves", legalPaths(game.getBoardState()));
         }
 
         EventType type = game.getStatus() == GameStatus.FINISHED

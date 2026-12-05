@@ -83,25 +83,62 @@ Checkers.Sound = (function () {
     return context;
   }
 
-  function load(name, audio) {
-    if (!buffers.has(name)) {
-      const pending = fetch('/sounds/board/' + name + '.wav?v=' + version)
+  const downloads = new Map();
+  let unlocked = false;
+
+  function hasBoard() {
+    return !!document.querySelector('[data-board], [data-task-board]');
+  }
+
+  // Files download with the page; decoding needs an AudioContext, which waits for a gesture.
+  function download(name) {
+    if (!downloads.has(name)) {
+      downloads.set(name, fetch('/sounds/board/' + name + '.wav?v=' + version)
         .then(response => {
           if (!response.ok) throw new Error('Board sound unavailable');
           return response.arrayBuffer();
         })
-        .then(bytes => audio.decodeAudioData(bytes))
+        .catch(() => { downloads.delete(name); return null; }));
+    }
+    return downloads.get(name);
+  }
+
+  function load(name, audio) {
+    if (!buffers.has(name)) {
+      const pending = download(name)
+        // decodeAudioData detaches its input, so a failed decode can still be retried.
+        .then(bytes => bytes ? audio.decodeAudioData(bytes.slice(0)) : null)
+        .then(buffer => { if (!buffer) buffers.delete(name); return buffer; })
         .catch(() => { buffers.delete(name); return null; });
       buffers.set(name, pending);
     }
     return buffers.get(name);
   }
 
-  function warm() {
-    if (!document.querySelector('[data-board], [data-task-board]')) return;
+  /**
+   * Runs on every early gesture until audio plays: creates/resumes the context inside the gesture
+   * (touch browsers only allow it on pointerup/touchend/click) and decodes the clips ahead of the
+   * first move, so the first click sounds as promptly as later ones.
+   */
+  function unlock() {
+    if (unlocked || !hasBoard()) return;
     const audio = getContext();
-    if (audio) clips.forEach(name => load(name, audio));
+    if (!audio) return;
+    clips.forEach(name => load(name, audio));
+    if (audio.state !== 'running') return;
+    // iOS Safari only starts output after a source plays inside a gesture.
+    const silence = audio.createBufferSource();
+    silence.buffer = audio.createBuffer(1, 1, audio.sampleRate);
+    silence.connect(audio.destination);
+    silence.start();
+    unlocked = true;
   }
+
+  function prefetch() {
+    if (hasBoard()) clips.forEach(download);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prefetch, { once: true });
+  else prefetch();
 
   function play(kind) {
     if (document.visibilityState === 'hidden' || (kind !== 'move' && !clips.includes(kind))) return;
@@ -124,8 +161,8 @@ Checkers.Sound = (function () {
     });
   }
 
-  ['pointerdown', 'keydown'].forEach(eventName => {
-    document.addEventListener(eventName, warm, { once: true });
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(eventName => {
+    document.addEventListener(eventName, unlock, { capture: true, passive: true });
   });
   return { play };
 })();

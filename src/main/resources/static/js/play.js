@@ -43,6 +43,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let premoveSending = false;
   let legalRequest = 0;
   let eventQueue = Promise.resolve();
+  // The player's own move, already shown on the board and in the log, until the server answers.
+  let pendingOwnMove = null;
 
   // The minimum think time (100 ms) reads as an instant reply; others are whole seconds.
   function thinkTimeLabel(ms) {
@@ -253,7 +255,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  async function loadLegal() {
+  /** Legal paths for the side to move; a move event carries them, saving a round trip. */
+  async function loadLegal(knownPaths) {
     const request = ++legalRequest;
     if (!game || game.status !== 'IN_PROGRESS' || !myColor) {
       premoveSending = false;
@@ -276,7 +279,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     boardUi.setPremoveMode(false);
     try {
       const position = game.boardState;
-      const paths = await Checkers.api('/api/games/' + game.id + '/legal-moves');
+      const paths = Array.isArray(knownPaths) ? knownPaths : await Checkers.api('/api/games/' + game.id + '/legal-moves');
       if (request !== legalRequest || !game || position !== game.boardState || game.status !== 'IN_PROGRESS' || game.currentTurn !== myColor) {
         return;
       }
@@ -322,6 +325,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function applyGame(g) {
+    // A full snapshot is authoritative: the board confirms or rolls back any local move itself.
+    pendingOwnMove = null;
     game = g;
     renderPlayers();
     await boardUi.setBoard(game.boardState, lastMoveFromGame());
@@ -340,7 +345,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       () => {
         stompClient.subscribe('/topic/game/' + gameId, onGameEvent);
         stompClient.subscribe('/user/queue/errors', (frame) => {
-          boardUi.cancelPendingMove();
+          rollBackOwnMove();
           const msg = JSON.parse(frame.body);
           const moveErr = msg.data && msg.data.moveError;
           premoveSending = false;
@@ -362,7 +367,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function onGameEvent(frame) {
     eventQueue = eventQueue.then(() => handleGameEvent(frame)).catch(error => {
-      boardUi.cancelPendingMove();
+      rollBackOwnMove();
       Checkers.toast(Checkers.apiErrorMessage(error), 'error');
     });
   }
@@ -374,6 +379,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const me = Checkers.Auth.user();
 
     if (type === 'MOVE_MADE' || type === 'GAME_FINISHED') {
+      if (pendingOwnMove) {
+        if (data.boardState && Checkers.BoardUI.pathsEqual(eventPath(data), pendingOwnMove.path)) {
+          await confirmOwnMove(data);
+          return;
+        }
+        rollBackOwnMove();
+      }
       const positionChanged = data.boardState && data.boardState !== game.boardState;
       const movingColor = game.currentTurn;
       if (data.path && positionChanged) {
@@ -388,32 +400,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (data.boardState) {
         game.boardState = data.boardState;
-        const pathArr = Array.isArray(data.path)
-          ? data.path
-          : (typeof data.path === 'string' ? data.path.split(/[,-]/).filter(Boolean) : []);
+        const pathArr = eventPath(data);
         const from = data.fromSquare || pathArr[0];
         const to = data.toSquare || pathArr[pathArr.length - 1];
         await boardUi.setBoard(data.boardState, from && to ? { from, to, path: pathArr } : lastMoveFromGame());
       }
-      if (data.currentTurn) game.currentTurn = data.currentTurn;
-      if (data.status) game.status = data.status;
-      if (data.finishReason) game.finishReason = data.finishReason;
-      if (data.winnerId !== undefined) game.winnerId = data.winnerId;
-      if (Object.hasOwn(data, 'drawOfferById')) game.drawOfferById = data.drawOfferById;
+      applyEventState(data);
       renderPlayers();
       updateActionButtons();
 
-      const path = Array.isArray(data.path)
-        ? data.path
-        : (typeof data.path === 'string' ? data.path.split(/[,-]/).filter(Boolean) : []);
-      if (path.length >= 2 && positionChanged) {
-        if (moveAnnouncement) {
-          const color = Checkers.t('play.color.' + movingColor);
-          moveAnnouncement.textContent = Checkers.t('redesign.move.announcement', color, path.join('–'));
-        }
-      }
+      const path = eventPath(data);
+      if (path.length >= 2 && positionChanged) announceMove(movingColor, path);
 
-      await loadLegal();
+      await loadLegal(data.legalMoves);
       return;
     }
 
@@ -485,6 +484,75 @@ document.addEventListener('DOMContentLoaded', async () => {
     Checkers.toast(Checkers.eventMessage(type, data));
   }
 
+  function eventPath(data) {
+    if (Array.isArray(data.path)) return data.path;
+    return typeof data.path === 'string' ? data.path.split(/[,-]/).filter(Boolean) : [];
+  }
+
+  function announceMove(color, path) {
+    if (moveAnnouncement) {
+      moveAnnouncement.textContent = Checkers.t('redesign.move.announcement', Checkers.t('play.color.' + color), path.join('–'));
+    }
+  }
+
+  function applyEventState(data) {
+    if (data.currentTurn) game.currentTurn = data.currentTurn;
+    if (data.status) game.status = data.status;
+    if (data.finishReason) game.finishReason = data.finishReason;
+    if (data.winnerId !== undefined) game.winnerId = data.winnerId;
+    if (Object.hasOwn(data, 'drawOfferById')) game.drawOfferById = data.drawOfferById;
+  }
+
+  /**
+   * Shows the player's move everywhere at once (log, turn, material), before the server has
+   * seen it. The previous game state is kept for a rollback.
+   */
+  function playOwnMoveLocally(path) {
+    const after = Checkers.BoardUI.applyPath(game.boardState, path);
+    if (!after) return;
+    pendingOwnMove = { path: path.slice(), previous: game };
+    game = {
+      ...game,
+      boardState: JSON.stringify(after),
+      currentTurn: after.turn,
+      moves: [...(game.moves || []), {
+        moveNumber: (game.moves?.length || 0) + 1,
+        path: path.join(','),
+        fromSquare: path[0],
+        toSquare: path[path.length - 1]
+      }]
+    };
+    renderLog();
+    renderPlayers();
+    announceMove(pendingOwnMove.previous.currentTurn, path);
+    loadLegal();
+  }
+
+  /** The server accepted the move the player already sees: adopt its state without replaying it. */
+  async function confirmOwnMove(data) {
+    pendingOwnMove = null;
+    game.boardState = data.boardState;
+    applyEventState(data);
+    const path = eventPath(data);
+    await boardUi.setBoard(data.boardState, { from: path[0], to: path[path.length - 1], path });
+    renderPlayers();
+    updateActionButtons();
+    // Re-entering premove mode would drop a premove the player is in the middle of choosing.
+    if (game.status !== 'IN_PROGRESS' || game.currentTurn === myColor) await loadLegal(data.legalMoves);
+    else updateTurnBanner(false);
+  }
+
+  /** The server refused the move or disagrees: return board, log and turn to its last state. */
+  function rollBackOwnMove() {
+    boardUi.cancelPendingMove();
+    if (!pendingOwnMove) return;
+    game = pendingOwnMove.previous;
+    pendingOwnMove = null;
+    renderLog();
+    renderPlayers();
+    updateActionButtons();
+  }
+
   function sendMove(path) {
     if (!stompClient || !stompClient.connected) {
       premoveSending = false;
@@ -497,6 +565,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       fromSquare: path[0],
       toSquare: path[path.length - 1]
     }));
+    playOwnMoveLocally(path);
     return true;
   }
 
@@ -583,7 +652,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     onMove: sendMove,
     onLand: kind => Checkers.Sound.play(kind),
     onPremoveChange: () => { if (game) updateTurnBanner(false); },
-    onSyncNeeded: () => Checkers.api('/api/games/' + gameId).then(applyGame).catch(error => Checkers.toast(Checkers.apiErrorMessage(error), 'error'))
+    onSyncNeeded: () => {
+      rollBackOwnMove();
+      return Checkers.api('/api/games/' + gameId).then(applyGame).catch(error => Checkers.toast(Checkers.apiErrorMessage(error), 'error'));
+    }
   });
 
   try {
