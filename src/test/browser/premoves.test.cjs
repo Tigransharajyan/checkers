@@ -104,3 +104,59 @@ test('three queued online moves execute in order across three opponent turns', {
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test('a piece held during the opponent\'s move stays on the cursor and can then be played', { timeout: 30000 }, async () => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + '/faq?lang=en'); await page.addScriptTag({ url: base + '/js/board.js' });
+    await page.evaluate(async () => {
+      const root = document.createElement('div'); root.style.cssText = 'width:480px;height:480px;position:relative;margin:20px';
+      document.querySelector('main').replaceChildren(root);
+      window.played = [];
+      window.holdBoard = Checkers.BoardUI.create(root, { onMove: path => { played.push(path); return true; } });
+      await holdBoard.setBoard({ turn: 'BLACK', squares: { c3: 'WM', e3: 'WM', a7: 'BM', h8: 'BM' } });
+      holdBoard.setPremoveMode(true, 'WHITE');
+    });
+    const center = async square => {
+      const box = await page.locator('[data-square=' + square + ']').boundingBox();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const [c3x, c3y] = await center('c3');
+    const [d4x, d4y] = await center('d4');
+    // The opponent's reply starts animating, and the player picks up c3 while it plays.
+    await page.evaluate(() => { window.reply = holdBoard.setBoard({ turn: 'WHITE', squares: { c3: 'WM', e3: 'WM', b6: 'BM', h8: 'BM' } }, { path: ['a7', 'b6'] }); });
+    await page.mouse.move(c3x, c3y);
+    await page.mouse.down();
+    await page.mouse.move((c3x + d4x) / 2, (c3y + d4y) / 2, { steps: 4 });
+    assert.equal(await page.locator('.piece-ghost').count(), 1, 'picking up during the reply failed');
+    await page.evaluate(async () => {
+      await reply;
+      holdBoard.setPremoveMode(false);
+      holdBoard.setLegal([['c3', 'd4'], ['c3', 'b4'], ['e3', 'f4'], ['e3', 'd4']]);
+    });
+    assert.equal(await page.locator('.piece-ghost').count(), 1, 'the held piece left the cursor');
+    assert.equal(await page.locator('[data-square=c3].selected').count(), 1);
+    assert.equal(await page.locator('[data-square=d4].hl').count(), 1, 'legal targets of the held piece are shown');
+    await page.mouse.move(d4x, d4y, { steps: 4 });
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => played), [['c3', 'd4']]);
+    assert.equal(await page.locator('[data-square=d4] .piece.white').count(), 1);
+
+    // A held piece the opponent captures is let go.
+    await page.evaluate(async () => {
+      await holdBoard.setBoard({ turn: 'BLACK', squares: { c3: 'WM', d4: 'BM', h8: 'BM' } });
+      holdBoard.setLegal([]); holdBoard.setPremoveMode(true, 'WHITE');
+    });
+    const [c3bx, c3by] = await center('c3');
+    await page.mouse.move(c3bx, c3by); await page.mouse.down();
+    await page.mouse.move(c3bx + 30, c3by - 30, { steps: 4 });
+    assert.equal(await page.locator('.piece-ghost').count(), 1);
+    await page.evaluate(() => holdBoard.setBoard({ turn: 'WHITE', squares: { b2: 'BM', h8: 'BM' } }, { path: ['d4', 'b2'] }));
+    assert.equal(await page.locator('.piece-ghost').count(), 0, 'a captured piece must not stay in hand');
+    await page.mouse.up();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

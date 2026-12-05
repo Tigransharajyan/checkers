@@ -215,6 +215,36 @@ Checkers.BoardUI = (function () {
       }
     }
 
+    function selectionApplies() {
+      if (state.premoveMode) return state.partial.length <= 1 && isOwnPiece(state.selected);
+      const prefix = state.partial.length ? state.partial : [state.selected];
+      return state.legal.some(path => path.length > prefix.length && prefix.every((square, index) => path[index] === square));
+    }
+
+    /**
+     * After the position, the legal moves or the mode change, keeps the piece the player has picked
+     * up: a held piece stays on the cursor while it is still on the board, and a selection stays
+     * while it still has a move. Anything that no longer applies is let go.
+     */
+    function reconcileSelection() {
+      const drag = state.drag;
+      if (drag) {
+        const code = projectedSquares()[drag.from];
+        if (!code || code[0] !== drag.color) {
+          stopDragListeners();
+          endDrag();
+          state.selected = null;
+          state.partial = [];
+          return;
+        }
+        if (drag.started) return;
+      }
+      if (state.selected && !selectionApplies()) {
+        state.selected = null;
+        state.partial = [];
+      }
+    }
+
     function mandatoryCaptureSources() {
       const sources = new Set();
       if (state.premoveMode) return sources;
@@ -240,6 +270,7 @@ Checkers.BoardUI = (function () {
 
     function render() {
       const dragFrom = state.drag && state.drag.started ? state.drag.from : null;
+      const motionFrom = pendingMove && !pendingMove.landed ? pendingMove.path[0] : (motion?.element && !motion.cancelled ? motion.from : null);
       root.classList.add('board');
       root.setAttribute('role', 'grid');
       root.setAttribute('aria-rowcount', '8');
@@ -336,7 +367,7 @@ Checkers.BoardUI = (function () {
             }
             piece.classList.toggle('must-capture', mandatorySources.has(alg) && !state.selected && !dragFrom);
             piece.classList.toggle('is-drag-source', dragFrom === alg);
-            piece.classList.toggle('is-motion-source', !!pendingMove && !pendingMove.landed && pendingMove.path[0] === alg);
+            piece.classList.toggle('is-motion-source', motionFrom === alg);
             if (isMovableSquare(alg)) sq.classList.add('can-move');
           }
           if (renderedFlip !== state.flip) row.appendChild(sq);
@@ -470,8 +501,10 @@ Checkers.BoardUI = (function () {
     function clearPremove() {
       if (!state.premoves.length) return false;
       state.premoves = [];
-      state.selected = null;
-      state.partial = [];
+      if (!state.drag) {
+        state.selected = null;
+        state.partial = [];
+      }
       options?.onPremoveChange?.(0);
       if (!state.animating) render();
       return true;
@@ -663,7 +696,7 @@ Checkers.BoardUI = (function () {
     });
 
     root.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || state.animating || state.drag) return;
+      if (event.button !== 0 || state.drag || (state.animating && !state.premoveMode)) return;
       const square = event.target.closest('[data-square]');
       if (!square || !root.contains(square)) return;
       const alg = square.dataset.square;
@@ -676,6 +709,7 @@ Checkers.BoardUI = (function () {
       state.drag = {
         pointerId: event.pointerId,
         from: alg,
+        color: square.querySelector('.piece')?.dataset.code?.[0] || null,
         startX: event.clientX,
         startY: event.clientY,
         offsetX: 0,
@@ -736,6 +770,7 @@ Checkers.BoardUI = (function () {
         enqueuePremove(path);
         return;
       }
+      if (state.drag && state.drag.from === path[0]) { stopDragListeners(); endDrag(); }
       // A dropped piece lands (and sounds) first; the board is redrawn right after, in the same task.
       if (!state.onMove || !(path.length === 2 && releaseRect)) render();
       if (state.onMove) {
@@ -869,7 +904,7 @@ Checkers.BoardUI = (function () {
         options?.onLand?.(kind);
         return;
       }
-      const current = { element: null, animations: [], cancelled: false };
+      const current = { element: null, animations: [], cancelled: false, from: path[0] };
       motion = current;
       if (prefersReducedMotion()) {
         if (!options?.onLand) return;
@@ -995,9 +1030,7 @@ Checkers.BoardUI = (function () {
       if (samePosition(state.board, next)) return;
       state.animating = true;
       if (state.premoveMode && state.premoves.length) render();
-      if (state.drag) { stopDragListeners(); endDrag(); }
-      state.selected = null;
-      state.partial = [];
+      // A piece the player is holding or has selected stays in hand through the opponent's move.
       if (path.length >= 2 && state.board.squares[path[0]]) await animatePath(path);
       // A duplicate websocket snapshot never restarts an animation. Captures and
       // promotion are committed atomically from the authoritative engine state.
@@ -1006,6 +1039,7 @@ Checkers.BoardUI = (function () {
       if (path.length) { state.lastFrom = path[0]; state.lastTo = path[path.length - 1]; }
       state.animating = false;
       invalidatePremoveIfBroken();
+      reconcileSelection();
       render();
     }
 
@@ -1037,15 +1071,14 @@ Checkers.BoardUI = (function () {
       },
       setLegal(paths) {
         state.legal = paths || [];
-        state.selected = null;
-        state.partial = [];
+        reconcileSelection();
         if (!state.animating) render();
       },
       setPremoveMode(enabled, color) {
         state.premoveMode = !!enabled;
         if (color) state.premoveColor = color;
-        state.selected = null;
-        state.partial = [];
+        // Leaving premove mode is followed by setLegal, which decides whether the pick still applies.
+        if (state.premoveMode) reconcileSelection();
         if (!state.animating) render();
       },
       setPremove(path) {
