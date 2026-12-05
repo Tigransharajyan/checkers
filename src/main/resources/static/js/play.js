@@ -44,6 +44,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   let legalRequest = 0;
   let eventQueue = Promise.resolve();
 
+  // The minimum think time (100 ms) reads as an instant reply; others are whole seconds.
+  function thinkTimeLabel(ms) {
+    return ms <= 100 ? Checkers.t('lobby.thinkTime.instant') : Checkers.t('lobby.thinkTime.seconds', Math.round(ms / 100) / 10);
+  }
+
   function setStatus(text, kind) {
     if (!statusEl) return;
     statusEl.textContent = text;
@@ -103,7 +108,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (countEl) countEl.textContent = count;
     }
     const modeEl = document.querySelector('[data-game-mode]');
-    if (modeEl) modeEl.textContent = Checkers.t('mode.' + game.mode) + (game.mode === 'BOT' && game.botDifficulty ? ' · ' + Checkers.t('lobby.difficulty.' + game.botDifficulty) : '');
+    if (modeEl) modeEl.textContent = Checkers.t('mode.' + game.mode) + (game.mode === 'BOT' && game.botDifficulty ? ' · ' + Checkers.t('lobby.difficulty.' + game.botDifficulty) : '') + (game.mode === 'BOT' && game.botThinkMs ? ' · ' + thinkTimeLabel(game.botThinkMs) : '');
 
     if (boardUi) boardUi.setFlip((myColor === 'BLACK') !== boardFlipped);
   }
@@ -534,7 +539,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         const freshGame = await Checkers.api('/api/games', {
           method: 'POST',
-          body: JSON.stringify({ mode: 'BOT', botDifficulty: game.botDifficulty || 'MEDIUM' })
+          body: JSON.stringify({ mode: 'BOT', botDifficulty: game.botDifficulty || 'MEDIUM', botThinkMs: game.botThinkMs || undefined })
         });
         location.href = '/play?id=' + freshGame.id + '&lang=' + Checkers.locale();
         return;

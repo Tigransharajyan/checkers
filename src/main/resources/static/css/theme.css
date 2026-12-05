@@ -145,7 +145,8 @@
 .mode-card-title { font: 700 19px/1.15 var(--font-display); letter-spacing: -.005em; }
 .mode-card-description { color: var(--muted); font: 400 15px/1.35 var(--font); margin-top: 4px; }
 .bot-level { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 2px 14px; font-size: 15px; font-weight: 500; color: var(--muted); }
-.bot-level .difficulty-select { width: auto; min-width: 0; min-height: 36px; padding: 4px 28px 4px 10px; font-size: 15px; font-weight: 700; background-color: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; }
+.bot-level label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bot-level .difficulty-select { flex: none; width: auto; min-width: 160px; min-height: 36px; padding: 4px 28px 4px 10px; font-size: 15px; font-weight: 700; background-color: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; }
 .play-launcher-options .mm-search-box { min-height: 84px; padding: 16px; border: 1px solid var(--ok-border); border-radius: 14px; background: var(--ok-bg); color: var(--ok-text); font-size: 16px; }
 .play-launcher-options .mm-search-box .spinner { color: var(--accent); }
 .play-launcher-options .mode-links { display: flex; justify-content: space-between; gap: 6px; padding: 14px 4px 4px; }

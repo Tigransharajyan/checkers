@@ -31,10 +31,15 @@ test(
       await page.waitForLoadState("networkidle");
       await page.goto(base + "/play?lang=en");
       await page.locator("[data-bot-diff]").selectOption("EASY");
+      await page.locator("[data-bot-think]").selectOption("100");
       await page.locator("[data-start-bot]").click();
       await page.waitForURL("**/play?id=*&lang=en");
       await page.waitForLoadState("networkidle");
       const id = new URL(page.url()).searchParams.get("id");
+      assert.equal((await api("/api/games/" + id)).botThinkMs, 100);
+      await page.waitForFunction(() =>
+        /Easy · Instant/.test(document.querySelector("[data-game-mode]")?.textContent || ""),
+      );
       for (let turn = 0; turn < 6; turn++) {
         await page.waitForFunction(
           () =>

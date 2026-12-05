@@ -7,13 +7,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Level-versus-level matches proving the three difficulties are clearly ordered in strength.
- * HARD gets a reduced time budget here to keep the suite fast; in production it has a full second,
- * which only widens its margin. Run bigger batches with {@code -Dbot.match.pairs=50}.
+ * HARD gets 40 ms per move here to keep the suite fast; on the site it gets the player's think time
+ * (0.1 to 15 s, 1 s by default), which only widens its margin. Run bigger batches with {@code -Dbot.match.pairs=50}.
  */
 class BotStrengthMatchTest {
 
     private static final int PAIRS = Integer.getInteger("bot.match.pairs", 6);
-    private static final long HARD_BUDGET_MS = Long.getLong("bot.match.hardMs", 40L);
+    private static final int HARD_BUDGET_MS = Integer.getInteger("bot.match.hardMs", 40);
     private static final int OPENING_PLIES = 2;
     private static final double CLEAR_MARGIN = 0.70;
 

@@ -91,6 +91,7 @@ public final class DtoMapper {
                 .whitePlayer(toUserResponse(game.getWhitePlayer()))
                 .blackPlayer(toUserResponse(game.getBlackPlayer()))
                 .botDifficulty(game.getBotDifficulty())
+                .botThinkMs(game.getBotThinkMs())
                 .winnerId(game.getWinner() != null ? game.getWinner().getId() : null)
                 .currentTurn(game.getCurrentTurn())
                 .boardState(game.getBoardState())

@@ -22,10 +22,10 @@ final class BotMatchRunner {
     private static final int MAX_PLIES = 300;
 
     private final CheckersRulesEngine rules = new CheckersRulesEngine();
-    private final long hardBudgetMs;
+    private final int hardBudgetMs;
     private final int openingPlies;
 
-    BotMatchRunner(long hardBudgetMs, int openingPlies) {
+    BotMatchRunner(int hardBudgetMs, int openingPlies) {
         this.hardBudgetMs = hardBudgetMs;
         this.openingPlies = openingPlies;
     }

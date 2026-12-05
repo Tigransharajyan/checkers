@@ -28,13 +28,19 @@ import java.util.random.RandomGenerator;
  *   <li>HARD runs iterative deepening with a transposition table and move ordering under a time
  *   budget, always playing the best move found.</li>
  * </ul>
- * Every level only ever plays moves from the rules engine's legal list.
+ * The player-chosen think time is HARD's search budget. EASY and MEDIUM keep their fixed depth and
+ * mistake rate, so more time does not make them stronger; for them it is only the pause before the
+ * reply. Every level only ever plays moves from the rules engine's legal list.
  */
 @Service
 @Slf4j
 public class BotService {
 
-    static final long HARD_TIME_BUDGET_MS = 1_000L;
+    /** Shortest selectable think time: effectively an instant reply, still enough for HARD's search. */
+    public static final int MIN_THINK_MS = 100;
+    /** Think time of games created without a choice, including games stored before the option. */
+    public static final int DEFAULT_THINK_MS = 1_000;
+    public static final int MAX_THINK_MS = 15_000;
     private static final int HARD_MAX_DEPTH = 64;
     private static final int HARD_TT_BITS = 20;
 
@@ -54,26 +60,44 @@ public class BotService {
 
     private final CheckersRulesEngine rulesEngine = new CheckersRulesEngine();
     private final RandomGenerator fixedRandom;
-    private final long hardBudgetMs;
+    private final int defaultThinkMs;
 
     public BotService() {
-        this(null, HARD_TIME_BUDGET_MS);
+        this(null, DEFAULT_THINK_MS);
     }
 
     /**
-     * Test hook: a seeded random source makes EASY/MEDIUM reproducible, and a shorter HARD budget
-     * keeps bot-versus-bot matches fast. A null random source uses ThreadLocalRandom.
+     * Test hook: a seeded random source makes EASY/MEDIUM reproducible, and a shorter default think
+     * time keeps bot-versus-bot matches fast. A null random source uses ThreadLocalRandom.
      */
-    BotService(RandomGenerator random, long hardBudgetMs) {
+    BotService(RandomGenerator random, int defaultThinkMs) {
         this.fixedRandom = random;
-        this.hardBudgetMs = hardBudgetMs;
+        this.defaultThinkMs = defaultThinkMs;
     }
 
     /**
-     * Chooses a legal move for the side to move at the given difficulty (MEDIUM when null).
-     * Returns null when no legal move exists.
+     * Normalizes a requested think time: null gives the default, and values are clamped to
+     * {@link #MIN_THINK_MS}..{@link #MAX_THINK_MS}.
+     */
+    public static int thinkTimeMs(Integer requested) {
+        if (requested == null) {
+            return DEFAULT_THINK_MS;
+        }
+        return Math.max(MIN_THINK_MS, Math.min(MAX_THINK_MS, requested));
+    }
+
+    /**
+     * Chooses a move with this service's default think time.
      */
     public EngineMove chooseMove(Board board, BotDifficulty difficulty) {
+        return chooseMove(board, difficulty, defaultThinkMs);
+    }
+
+    /**
+     * Chooses a legal move for the side to move at the given difficulty (MEDIUM when null). HARD
+     * searches for up to {@code thinkMs}. Returns null when no legal move exists.
+     */
+    public EngineMove chooseMove(Board board, BotDifficulty difficulty, int thinkMs) {
         List<EngineMove> legal = rulesEngine.legalMoves(board);
         if (legal.isEmpty()) {
             return null;
@@ -85,7 +109,7 @@ public class BotService {
         FastMove choice = switch (difficulty == null ? BotDifficulty.MEDIUM : difficulty) {
             case EASY -> chooseEasy(root);
             case MEDIUM -> chooseMedium(root);
-            case HARD -> chooseHard(root);
+            case HARD -> chooseHard(root, thinkMs);
         };
         return toEngineMove(choice, legal);
     }
@@ -99,16 +123,11 @@ public class BotService {
     }
 
     /**
-     * Returns a small randomized presentation delay. HARD already spends up to its time budget
-     * searching, so its extra pause is the shortest.
+     * Pause before the bot starts choosing its move. EASY and MEDIUM decide almost instantly, so
+     * they wait the whole think time; HARD spends that time searching instead.
      */
-    public long thinkingDelayMs(BotDifficulty difficulty) {
-        RandomGenerator random = random();
-        return switch (difficulty == null ? BotDifficulty.MEDIUM : difficulty) {
-            case EASY -> 500L + random.nextLong(600);
-            case MEDIUM -> 500L + random.nextLong(700);
-            case HARD -> 200L + random.nextLong(400);
-        };
+    public long thinkingDelayMs(BotDifficulty difficulty, int thinkMs) {
+        return difficulty == BotDifficulty.HARD ? 0L : thinkMs;
     }
 
     /**
@@ -162,8 +181,8 @@ public class BotService {
         return close.isEmpty() ? best.move() : close.get(random.nextInt(close.size())).move();
     }
 
-    private FastMove chooseHard(Position root) {
-        Searcher.Result result = new Searcher(true, HARD_TT_BITS).searchBest(root, HARD_MAX_DEPTH, hardBudgetMs);
+    private FastMove chooseHard(Position root, int thinkMs) {
+        Searcher.Result result = new Searcher(true, HARD_TT_BITS).searchBest(root, HARD_MAX_DEPTH, thinkMs);
         log.debug("Hard bot: depth {}, score {}, nodes {}", result.depth(), result.score(), result.nodes());
         return result.move();
     }

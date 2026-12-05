@@ -19,13 +19,14 @@ import java.util.concurrent.Executor;
 public class AsyncConfig {
 
     /**
-     * Creates the bot calculation pool with two core threads, up to eight workers and a queue of
-     * one hundred tasks. Search therefore runs outside the WebSocket request thread.
+     * Creates the bot calculation pool with four core threads, up to eight workers and a queue of
+     * one hundred tasks. Search runs outside the WebSocket request thread; a hard bot may search
+     * for up to fifteen seconds, so several games can think at once.
      */
     @Bean(name = "botExecutor")
     public Executor botExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(2);
+        executor.setCorePoolSize(4);
         executor.setMaxPoolSize(8);
         executor.setQueueCapacity(100);
         executor.setThreadNamePrefix("bot-ai-");

@@ -72,6 +72,10 @@ public class Game {
     @Column(name = "bot_difficulty", length = 20)
     private BotDifficulty botDifficulty;
 
+    /** Bot think time per move in milliseconds; null for games created before the option. */
+    @Column(name = "bot_think_ms")
+    private Integer botThinkMs;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "winner_id")
     private User winner;

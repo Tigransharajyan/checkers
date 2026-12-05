@@ -219,18 +219,21 @@ public class GameService {
     }
 
     /**
-     * Rechecks under the row lock that the bot game is active and Black is to move. An obsolete
-     * background task performs no action.
+     * Applies a bot move that was chosen outside any transaction, so a long think never holds the
+     * game's row lock or a database connection. Rechecks under the lock that the bot game is still
+     * active, Black is to move and the position is exactly the one the move was chosen for; an
+     * obsolete or illegal move performs no action and returns null.
      */
     @Transactional
-    public GameEventMessage applyBotMoveIfNeeded(Long gameId) {
+    public GameEventMessage applyBotMoveIfNeeded(Long gameId, String expectedBoardState, List<String> path) {
         Game game = requireGameForUpdate(gameId);
         if (game.getMode() != GameMode.BOT
                 || game.getStatus() != GameStatus.IN_PROGRESS
-                || game.getCurrentTurn() != PieceColor.BLACK) {
+                || game.getCurrentTurn() != PieceColor.BLACK
+                || !game.getBoardState().equals(expectedBoardState)) {
             return null;
         }
-        return applyBotMove(game);
+        return applyBotMove(game, path);
     }
 
     /**
@@ -447,16 +450,12 @@ public class GameService {
     }
 
     /**
-     * Selects and validates the bot's move, records draw counters and persists the ply with
-     * player=null. Returns the same event shape used for human moves.
+     * Validates the bot's move, records draw counters and persists the ply with player=null.
+     * Returns the same event shape used for human moves.
      */
-    private GameEventMessage applyBotMove(Game game) {
+    private GameEventMessage applyBotMove(Game game, List<String> path) {
         Board board = Board.fromJson(game.getBoardState());
-        EngineMove botMove = botService.chooseMove(board, game.getBotDifficulty());
-        if (botMove == null) {
-            return null;
-        }
-        MoveResult result = rulesEngine.applyMove(board, botMove.pathAlgebraic());
+        MoveResult result = rulesEngine.applyMove(board, path);
         if (!result.success()) {
             return null;
         }
@@ -487,7 +486,7 @@ public class GameService {
 
     /**
      * Creates an active game with the current user as White and the bot as Black without a separate
-     * User record. Requires a bot difficulty.
+     * User record. Requires a bot difficulty; the think time is clamped to the supported range.
      */
     private GameResponse createBotGame(User current, CreateGameRequest request) {
         if (request.getBotDifficulty() == null) {
@@ -500,6 +499,7 @@ public class GameService {
                 .whitePlayer(current)
                 .blackPlayer(null)
                 .botDifficulty(request.getBotDifficulty())
+                .botThinkMs(BotService.thinkTimeMs(request.getBotThinkMs()))
                 .currentTurn(PieceColor.WHITE)
                 .boardState(board.toJson())
                 .startedAt(Instant.now())

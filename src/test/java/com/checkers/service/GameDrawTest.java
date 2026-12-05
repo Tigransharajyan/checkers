@@ -96,15 +96,14 @@ class GameDrawTest {
     }
 
     /**
-     * Submits the required human move or supplies the selected bot move and calls the real
+     * Submits the required human move or applies the selected bot move through the real
      * GameService.
      */
     private GameEventMessage play(String from, String to) {
         Board board = Board.fromJson(game.getBoardState());
         if (game.getMode() == GameMode.BOT && board.turn() == PieceColor.BLACK) {
             EngineMove move = rules.legalMoves(board).stream().filter(m -> m.pathAlgebraic().equals(List.of(from, to))).findFirst().orElseThrow();
-            when(bot.chooseMove(any(Board.class), any(BotDifficulty.class))).thenReturn(move);
-            return service.applyBotMoveIfNeeded(1L);
+            return service.applyBotMoveIfNeeded(1L, game.getBoardState(), move.pathAlgebraic());
         }
         authenticate(board.turn() == PieceColor.WHITE ? white : black);
         MoveMessage message = new MoveMessage(); message.setPath(List.of(from, to));

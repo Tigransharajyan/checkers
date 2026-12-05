@@ -151,7 +151,34 @@ class BotServiceTest {
 
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
         assertThat(engine.legalMoves(board)).contains(move);
-        assertThat(elapsedMs).isLessThan(BotService.HARD_TIME_BUDGET_MS + 500);
+        assertThat(elapsedMs).isLessThan(BotService.DEFAULT_THINK_MS + 500);
+    }
+
+    /**
+     * Requested think times are clamped to the engine's range, and null means the default.
+     */
+    @Test
+    void thinkTimeIsClampedToTheSupportedRange() {
+        assertThat(BotService.thinkTimeMs(null)).isEqualTo(BotService.DEFAULT_THINK_MS);
+        assertThat(BotService.thinkTimeMs(0)).isEqualTo(BotService.MIN_THINK_MS);
+        assertThat(BotService.thinkTimeMs(5_000)).isEqualTo(5_000);
+        assertThat(BotService.thinkTimeMs(60_000)).isEqualTo(BotService.MAX_THINK_MS);
+    }
+
+    /**
+     * More think time does not make EASY or MEDIUM search longer (they keep their fixed depth and
+     * mistakes; the time is only their pause), while HARD gets the time as its search budget.
+     */
+    @Test
+    void onlyHardSpendsTheThinkTimeSearching() {
+        Board board = engine.createInitialBoard();
+        for (BotDifficulty level : new BotDifficulty[]{BotDifficulty.EASY, BotDifficulty.MEDIUM}) {
+            long start = System.nanoTime();
+            botService.chooseMove(board, level, BotService.MAX_THINK_MS);
+            assertThat((System.nanoTime() - start) / 1_000_000).as("%s search ms", level).isLessThan(1_000);
+            assertThat(botService.thinkingDelayMs(level, 3_000)).isEqualTo(3_000);
+        }
+        assertThat(botService.thinkingDelayMs(BotDifficulty.HARD, 3_000)).isZero();
     }
 
     private static Board position(PieceColor turn, String... squaresAndCodes) {

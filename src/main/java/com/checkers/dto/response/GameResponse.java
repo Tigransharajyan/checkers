@@ -28,6 +28,8 @@ public class GameResponse {
     private UserResponse whitePlayer;
     private UserResponse blackPlayer;
     private BotDifficulty botDifficulty;
+    /** Bot think time per move in milliseconds, for BOT games. */
+    private Integer botThinkMs;
     private Long winnerId;
     private PieceColor currentTurn;
     private String boardState;

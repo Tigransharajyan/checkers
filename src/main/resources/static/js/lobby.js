@@ -506,12 +506,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (button.disabled) return;
     button.disabled = true;
     const diff = document.querySelector('[data-bot-diff]')?.value || 'MEDIUM';
+    const thinkMs = Number(document.querySelector('[data-bot-think]')?.value) || undefined;
     try {
       if (!(await leaveSearchBeforeModeChange())) return;
       if (!(await ensureAuth())) return;
       const game = await Checkers.api('/api/games', {
         method: 'POST',
-        body: JSON.stringify({ mode: 'BOT', botDifficulty: diff })
+        body: JSON.stringify({ mode: 'BOT', botDifficulty: diff, botThinkMs: thinkMs })
       });
       location.href = '/play?id=' + game.id + '&lang=' + Checkers.locale();
     } catch (e) {
