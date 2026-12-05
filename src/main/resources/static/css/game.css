@@ -2,8 +2,11 @@
 .game-page {
   --game-nav-width: var(--sidebar-width);
   --game-topbar-height: 0px;
+  /* The walnut frame is a box-shadow and takes no layout space; these margins keep it off the player bars. */
+  --board-frame-top: 6px;
+  --board-frame-bottom: 10px;
   --game-panel-size: clamp(300px,26vw,420px);
-  --game-board-size: min(880px,calc(100svh - var(--game-topbar-height) - 140px),calc(100vw - var(--game-nav-width) - var(--game-panel-size) - 72px));
+  --game-board-size: min(880px,calc(100svh - var(--game-topbar-height) - 140px - var(--board-frame-top) - var(--board-frame-bottom)),calc(100vw - var(--game-nav-width) - var(--game-panel-size) - 72px));
 }
 .game-page .app-shell { display: flow-root; min-height: 100svh; }
 .game-page .game-topbar { display: none; }
@@ -14,7 +17,7 @@
 .game-page .content > .play-layout {
   width: min(100%,calc(var(--game-board-size) + var(--game-panel-size) + 24px));
   max-width: none;
-  height: calc(var(--game-board-size) + 104px);
+  height: calc(var(--game-board-size) + 104px + var(--board-frame-top) + var(--board-frame-bottom));
   grid-template-columns: minmax(0,var(--game-board-size)) minmax(0,var(--game-panel-size));
   grid-template-rows: auto minmax(0,1fr);
   gap: 0 24px;
@@ -22,7 +25,7 @@
 }
 .game-page .board-column { --game-board-width: 100%; display: grid; grid-template-rows: 44px auto 44px; gap: 8px; width: 100%; grid-column: 1; grid-row: 1/3; align-content: start; }
 .game-page .board-frame { display: block; width: 100%; max-width: none; margin: 0; }
-.game-page .board-column > .board-frame { grid-row: 2; }
+.game-page .board-column > .board-frame { grid-row: 2; margin-block: var(--board-frame-top) var(--board-frame-bottom); }
 .game-page .board-column > [data-opp-card], .game-page .board-column.is-flipped > [data-you-card] { grid-row: 1; }
 .game-page .board-column > [data-you-card], .game-page .board-column.is-flipped > [data-opp-card] { grid-row: 3; }
 .game-page .board-wrap { width: 100%; border: 0; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 2px var(--board-rim), 0 0 0 10px var(--board-border), 0 0 0 11px #2c1d13, 0 4px 0 11px #2c1d13, 0 30px 50px -22px #4a3223b3; }
@@ -138,9 +141,9 @@
   .game-page .game-panel-footer { padding-top: 4px; }
 }
 @media (max-height: 600px) and (min-width: 601px) {
-  .game-page { --game-panel-size: 280px; --game-board-size: min(max(350px,calc(100svh - 132px)),calc(100vw - var(--game-nav-width) - 324px)); }
+  .game-page { --game-panel-size: 280px; --game-board-size: min(max(350px,calc(100svh - 132px - var(--board-frame-top) - var(--board-frame-bottom))),calc(100vw - var(--game-nav-width) - 324px)); }
   .game-page .content { padding: 10px 12px; }
-  .game-page .content > .play-layout { width: min(100%,calc(var(--game-board-size) + var(--game-panel-size) + 16px)); height: calc(var(--game-board-size) + 56px); gap: 0 16px; }
+  .game-page .content > .play-layout { width: min(100%,calc(var(--game-board-size) + var(--game-panel-size) + 16px)); height: calc(var(--game-board-size) + 56px + var(--board-frame-top) + var(--board-frame-bottom)); gap: 0 16px; }
   .game-page .board-column { grid-template-rows: 24px auto 24px; gap: 4px; }
   .game-page .board-column > .player-card { min-height: 24px; }
   .game-page .board-column > .player-card .avatar { width: 24px; height: 24px; font-size: 13px; border-radius: 3px; }
@@ -173,4 +176,10 @@
   .game-page .game-context .status-banner { margin: 0; }
   .game-page .board-column { grid-column: 1; grid-row: 2; }
   .game-page .play-layout > .side-panel { grid-column: 1; grid-row: 3; height: 300px; border-radius: 6px; }
+}
+
+/* Phones and short landscape screens get a slimmer frame, so it neither crowds the player bars nor the screen edge. */
+@media (max-width: 600px), (max-height: 600px) {
+  .game-page { --board-frame-top: 4px; --board-frame-bottom: 8px; }
+  .game-page .board-wrap { box-shadow: 0 0 0 2px var(--board-rim), 0 0 0 7px var(--board-border), 0 0 0 8px #2c1d13, 0 3px 0 8px #2c1d13, 0 20px 36px -18px #4a3223b3; }
 }
