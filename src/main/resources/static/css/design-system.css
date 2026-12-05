@@ -1,71 +1,78 @@
-/* Foundations: «Obsidian & Tuff» — volcanic glass, apricot tuff stone, pomegranate and jade.
+/* Foundations: «Linen & Walnut» — a game table in a warm room.
+   Linen paper, a maple-and-walnut board, green baize for actions, brass and brick for details.
    Layout and runtime board states live in app.css; the visual layer lives in theme.css. */
 :root {
-  color-scheme: dark;
-  /* Obsidian surfaces, from the deepest layer up. */
-  --bg: #131015;
-  --bg-deep: #0d0b0f;
-  --surface: #1c181e;
-  --surface-alt: #28232a;
-  --surface-hi: #332d35;
-  --ink: #f7efe6;
-  --ink-secondary: #e3d6ca;
-  --muted: #b6a89d;
-  --line: #342e36;
-  --line-strong: #5d5460;
-  /* Apricot tuff: the single action colour. */
-  --accent: #f2a35e;
-  --accent-hover: #f7b77c;
-  --accent-active: #e48d44;
-  --accent-deep: #c4733a;
-  --accent-ink: #2b1608;
-  --accent-soft: #f2a35e1f;
-  /* Pomegranate marks live things: turns, captures, wins. Jade marks success. */
-  --pom: #e4485f;
-  --pom-deep: #9e2b40;
-  --pom-soft: #e4485f24;
-  --jade: #7ccba2;
-  --jade-soft: #7ccba21c;
-  --sidebar: #17131a;
-  --sidebar-text: #f7efe6;
-  --sidebar-muted: #c4b6ab;
-  --sidebar-hover: #241f27;
-  --sidebar-active: #2a242d;
-  --inverse: #f7efe6;
-  --inverse-hover: #ffe3c6;
-  --inverse-active: #f0d3b4;
-  --danger: #ff9b9b;
-  --danger-hover: #b8324a;
-  --danger-fill: #a3283d;
-  --danger-ink: #fff1ef;
-  --warn-bg: #33281a;
-  --warn-border: #d9a55b;
-  --warn-text: #f6d39c;
-  --ok-bg: #16241e;
-  --ok-border: #4e8a6c;
-  --ok-text: #a6e3c3;
-  --error-bg: #3a1c22;
-  --focus: #ffd5a6;
-  /* The board is carved tuff: pale apricot and fired terracotta in an obsidian frame. */
-  --board-light: #f0d7bd;
-  --board-dark: #b0604a;
-  --board-border: #2b2230;
-  --board-rim: #6e3d2d;
-  --piece-white: #fbf3e6;
-  --piece-black: #1e1a24;
-  --font: "Manrope", "Noto Sans Armenian", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Unbounded", "Noto Sans Armenian", "Manrope", sans-serif;
+  color-scheme: light;
+  /* Paper and linen surfaces, from the room up to the card on the table. */
+  --bg: #f3ecdf;
+  --bg-deep: #ebe2d2;
+  --surface: #fcf8f1;
+  --surface-alt: #f4ede1;
+  --surface-hi: #e9dfcd;
+  --ink: #2b231c;
+  --ink-secondary: #4b3f34;
+  --muted: #6f6152;
+  --line: #e2d6c3;
+  --line-strong: #cdbca2;
+  /* Green baize: the single action colour. */
+  --accent: #2f5e48;
+  --accent-hover: #367056;
+  --accent-active: #244a39;
+  --accent-deep: #1d3d2f;
+  --accent-ink: #fcf8f1;
+  --accent-soft: #2f5e4814;
+  --accent-text: #2a5641;
+  /* Brick marks live things: turns, today, losses. Brass marks craft details and highlights. */
+  --pom: #b4502f;
+  --pom-deep: #8c3b21;
+  --pom-soft: #b4502f14;
+  --pom-text: #9a4325;
+  --brass: #c08d3a;
+  --brass-soft: #c08d3a24;
+  --brass-text: #85601d;
+  --jade: #4f8a5b;
+  --jade-soft: #4f8a5b1f;
+  --sidebar: #ede4d4;
+  --sidebar-text: #2b231c;
+  --sidebar-muted: #66584a;
+  --sidebar-hover: #e4d8c4;
+  --sidebar-active: #fcf8f1;
+  --inverse: #2b231c;
+  --inverse-hover: #3b3027;
+  --inverse-active: #1f1914;
+  --danger: #a33a2a;
+  --danger-hover: #8b2f21;
+  --danger-fill: #a33a2a;
+  --danger-ink: #fff8f2;
+  --warn-bg: #f7ebcf;
+  --warn-border: #d7ac57;
+  --warn-text: #6b4a12;
+  --ok-bg: #e6efe5;
+  --ok-border: #9bbca3;
+  --ok-text: #24533d;
+  --error-bg: #f7e3dc;
+  --focus: #2f5e48;
+  /* The board: maple and walnut squares inside a dark walnut frame with a brass inlay. */
+  --board-light: #edd6ab;
+  --board-dark: #a06e45;
+  --board-border: #4a3223;
+  --board-rim: #c9a05a;
+  --piece-white: #f8f0e1;
+  --piece-black: #2c2420;
+  --font: "Alegreya Sans", "Noto Sans Armenian", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Alegreya", "Noto Sans Armenian", Georgia, "Times New Roman", serif;
   --fs-11: 14px; --fs-12: 14px; --fs-13: 14px; --fs-14: 14px;
   --fs-15: 16px; --fs-16: 16px; --fs-18: 18px; --fs-20: 20px;
   --fs-24: 24px; --fs-28: 28px; --fs-32: 32px;
-  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700; --fw-extrabold: 800;
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 500; --fw-bold: 700; --fw-extrabold: 700;
   --s-2: 2px; --s-4: 4px; --s-6: 6px; --s-8: 8px; --s-10: 10px;
   --s-12: 12px; --s-14: 14px; --s-16: 16px; --s-18: 18px; --s-20: 20px;
   --s-24: 24px; --s-28: 28px; --s-32: 32px; --s-40: 40px; --s-48: 48px;
-  --radius-sm: 10px; --radius-card: 18px; --radius-lg: 26px; --radius-pill: 999px;
-  --shadow-1: 0 1px 0 #ffffff0a inset, 0 1px 2px #0000004d;
-  --shadow-2: 0 1px 0 #ffffff0d inset, 0 12px 32px -12px #000000b3;
-  --shadow-3: 0 1px 0 #ffffff10 inset, 0 30px 80px -24px #000000e6;
+  /* Radii differ on purpose: controls are cut tight, paper cards are soft, the board is square-ish wood. */
+  --radius-sm: 8px; --radius-card: 14px; --radius-lg: 18px; --radius-pill: 999px;
+  --shadow-1: 0 1px 0 #ffffffb3 inset, 0 1px 2px #4a32231f;
+  --shadow-2: 0 1px 0 #ffffffb3 inset, 0 1px 2px #4a322314, 0 14px 30px -18px #4a322366;
+  --shadow-3: 0 1px 0 #ffffffcc inset, 0 2px 4px #4a32231a, 0 30px 60px -28px #4a322380;
   --sidebar-width: 172px;
   --header-mobile: 60px;
   --bottom-nav: calc(68px + env(safe-area-inset-bottom, 0px));
@@ -74,29 +81,32 @@
   --motion: 180ms var(--ease-out);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { font-size: 16px; scroll-padding-block: 80px 100px; background: var(--bg-deep); }
+/* Alegreya has a small x-height; normalising it keeps every size in the stylesheets readable. */
+html { font-size: 16px; font-size-adjust: .5; scroll-padding-block: 80px 100px; background: var(--bg); }
 body {
-  margin: 0; min-height: 100vh; font: 500 16px/1.6 var(--font); color: var(--ink); -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(1100px 620px at 100% -10%, #f2a35e17, transparent 62%),
-    radial-gradient(900px 600px at -10% 110%, #e4485f12, transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  margin: 0; min-height: 100vh; font: 400 16px/1.55 var(--font); color: var(--ink); -webkit-font-smoothing: antialiased;
+  /* Alegreya defaults to old-style figures; counts, scores and coordinates read better as lining numerals. */
+  font-variant-numeric: lining-nums;
+  background: var(--bg);
 }
-/* A faint volcanic grain keeps large dark areas from looking flat. */
+/* Linen weave: a faint cross-hatch of warm fibres so large areas read as cloth, not flat colour. */
 body::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image:
+    repeating-linear-gradient(0deg, #8a6a4208 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #8a6a4206 0 1px, transparent 1px 4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .22 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-::selection { background: #f2a35e55; color: var(--ink); }
+::selection { background: #c08d3a55; color: var(--ink); }
 h1, h2, h3, h4, p { margin: 0; }
-h1 { font: 700 32px/1.12 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
-h2 { font: 600 21px/1.25 var(--font-display); letter-spacing: -.025em; }
-h3 { font: 600 17px/1.3 var(--font-display); letter-spacing: -.02em; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--ink); text-wrap: balance; }
+h1 { font-size: 36px; font-weight: 700; line-height: 1.08; letter-spacing: -.015em; }
+h2 { font-size: 23px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+h3 { font-size: 18px; font-weight: 700; line-height: 1.3; }
 :lang(hy) h1, :lang(hy) h2, :lang(hy) h3, :lang(hy) .sidebar-brand { letter-spacing: 0; }
-:lang(hy) h1 { font-size: 29px; font-weight: 700; }
+:lang(hy) h1 { font-size: 30px; }
 a { color: inherit; text-decoration: none; }
-p a, .text-link { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+p a, .text-link { color: var(--accent-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 a:hover { text-decoration-color: currentColor; }
 button, input, select, textarea { font: inherit; }
 button, a, input, select { -webkit-tap-highlight-color: transparent; }
@@ -106,59 +116,58 @@ button { color: inherit; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 [hidden], .hidden { display: none !important; }
-.muted { color: var(--muted); font-size: 14px; }
+.muted { color: var(--muted); font-size: 15px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-[data-lucide] { width: 20px; height: 20px; stroke-width: 2; flex-shrink: 0; }
+[data-lucide] { width: 20px; height: 20px; stroke-width: 1.8; flex-shrink: 0; }
 
-/* Buttons: tuff (primary) is lit from above and presses in; obsidian (ghost) is glassy. */
+/* Buttons: baize (primary) is a felt-covered block that presses into the table; paper (ghost) is a card edge. */
 .btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 20px;
-  border: 1px solid transparent; border-radius: 14px; font: 700 15px/1.3 var(--font); letter-spacing: .005em; text-align: center; text-decoration: none;
+  border: 1px solid transparent; border-radius: 10px; font: 700 16px/1.25 var(--font); letter-spacing: .005em; text-align: center; text-decoration: none;
   transition: background-color var(--motion), border-color var(--motion), color var(--motion), box-shadow var(--motion), transform 120ms var(--ease-out);
 }
-.btn:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
 .btn-primary {
-  color: var(--accent-ink); border-color: #ffd0a333;
-  background: linear-gradient(180deg, #f8bd84 0%, var(--accent) 48%, #e38b42 100%);
-  box-shadow: inset 0 1px 0 #fff3e480, inset 0 -2px 0 #b8662c66, 0 10px 24px -10px #f2a35e99;
+  color: var(--accent-ink); background: var(--accent); border-color: var(--accent-deep);
+  box-shadow: inset 0 1px 0 #ffffff26, 0 2px 0 var(--accent-deep), 0 6px 14px -8px #1d3d2f99;
 }
-.btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, #fbcb98 0%, var(--accent-hover) 50%, #ea9752 100%); box-shadow: inset 0 1px 0 #fff3e499, inset 0 -2px 0 #b8662c66, 0 14px 30px -10px #f2a35ecc; }
-.btn-primary:active:not(:disabled) { background: var(--accent-active); box-shadow: inset 0 2px 4px #7a3d1466; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-primary:active:not(:disabled) { background: var(--accent-active); box-shadow: inset 0 2px 3px #00000033, 0 1px 0 var(--accent-deep); }
 .btn-ghost, .btn-secondary {
-  color: var(--ink); border-color: var(--line-strong);
-  background: linear-gradient(180deg, #ffffff0d, #ffffff05); box-shadow: inset 0 1px 0 #ffffff0d;
+  color: var(--ink); background: var(--surface); border-color: var(--line-strong);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 #cdbca2;
 }
-.btn-ghost:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { border-color: #f2a35e99; background: linear-gradient(180deg, #f2a35e1c, #f2a35e0a); color: #fff8f0; }
-.btn-inverse { background: var(--inverse); color: var(--accent-ink); border-color: var(--inverse); }
+.btn-ghost:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { border-color: #a8957a; background: #fffdf8; }
+.btn-inverse { background: var(--inverse); color: var(--surface); border-color: var(--inverse); }
 .btn-inverse:hover:not(:disabled) { background: var(--inverse-hover); }
 .btn-inverse:active:not(:disabled) { background: var(--inverse-active); }
-.btn-inverse:focus-visible { outline-color: var(--inverse); }
-.btn-danger { background: linear-gradient(180deg, #c33a51, var(--danger-fill)); color: var(--danger-ink); border-color: #ff9b9b33; box-shadow: inset 0 1px 0 #ffffff26; }
+.btn-danger { background: var(--danger-fill); color: var(--danger-ink); border-color: #7d2a1e; box-shadow: inset 0 1px 0 #ffffff26, 0 2px 0 #7d2a1e; }
 .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
 .btn-danger-quiet { color: var(--danger); background: transparent; border-color: var(--line-strong); }
 .btn-danger-quiet:hover:not(:disabled) { background: var(--error-bg); border-color: var(--danger); }
 .btn:disabled { background: var(--surface-alt); border-color: var(--line); color: var(--muted); box-shadow: none; }
-.btn-sm { min-height: 44px; padding: 8px 14px; font-size: 14px; border-radius: 12px; }
+.btn-sm { min-height: 44px; padding: 8px 14px; font-size: 15px; border-radius: 9px; }
 .btn-block { width: 100%; }
-.icon-btn { width: 44px; min-height: 44px; padding: 10px; border: 0; border-radius: 12px; background: transparent; display: inline-flex; align-items: center; justify-content: center; transition: background-color var(--motion), color var(--motion); }
-.icon-btn:hover { background: var(--surface-alt); }
+.icon-btn { width: 44px; min-height: 44px; padding: 10px; border: 0; border-radius: 10px; background: transparent; display: inline-flex; align-items: center; justify-content: center; transition: background-color var(--motion), color var(--motion); }
+.icon-btn:hover { background: var(--surface-hi); }
 
 .field { display: flex; flex-direction: column; gap: 8px; }
-.field label, .input-label { font-size: 14px; font-weight: 700; color: var(--ink); }
+.field label, .input-label { font-size: 15px; font-weight: 700; color: var(--ink); }
 input, select, textarea {
-  min-height: 50px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 14px;
-  background: var(--bg-deep); color: var(--ink); font-size: 16px; font-weight: 500;
+  min-height: 50px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px;
+  background: #fffdf9; color: var(--ink); font-size: 17px; font-weight: 400;
+  box-shadow: inset 0 1px 2px #4a322314;
   transition: border-color var(--motion), box-shadow var(--motion), background-color var(--motion);
 }
-input:hover, select:hover, textarea:hover { border-color: #8a7d85; }
-input::placeholder { color: #8f8389; opacity: 1; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 4px #f2a35e2e; background: #100d12; }
-input.is-error, input[aria-invalid=true] { border-color: var(--danger); box-shadow: 0 0 0 4px #ff9b9b1a; }
-.field-error { color: var(--danger); font-size: 14px; font-weight: 600; }
+input:hover, select:hover, textarea:hover { border-color: #a8957a; }
+input::placeholder { color: #8a7b6b; opacity: 1; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px #2f5e4833; background: #fff; }
+input.is-error, input[aria-invalid=true] { border-color: var(--danger); box-shadow: 0 0 0 3px #a33a2a1f; }
+.field-error { color: var(--danger); font-size: 15px; font-weight: 500; }
 .field-error:empty { display: none; }
 .actions-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .card { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
 .spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (max-width: 600px) { h1 { font-size: 27px; } :lang(hy) h1 { font-size: 25px; } h2 { font-size: 19px; } }
+@media (max-width: 600px) { h1 { font-size: 30px; } :lang(hy) h1 { font-size: 26px; } h2 { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

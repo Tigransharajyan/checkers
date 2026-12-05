@@ -246,8 +246,8 @@
 .form-status { font-size: 14px; color: var(--danger); }
 .form-status:empty { display: none; }
 /* Shared modal ownership is implemented by Checkers.Overlay in common.js. */
-.modal-backdrop { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0a080cb3; }
-.modal-dialog { width: min(460px,100%); padding: 28px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 16px 48px #0003; max-height: calc(100svh - 40px); overflow-y: auto; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: #2b231c66; }
+.modal-dialog { width: min(460px,100%); padding: 28px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow-3); max-height: calc(100svh - 40px); overflow-y: auto; }
 .modal-dialog h2 { margin-bottom: 12px; }
 .modal-dialog p { color: var(--ink-secondary); margin-bottom: 24px; }
 .modal-dialog .form-status { color: var(--danger); }
@@ -304,7 +304,7 @@ body.overlay-open { overflow: hidden; }
 .bottom-nav { position: fixed; inset: auto 0 0; height: var(--bottom-nav); padding: 4px 8px calc(4px + env(safe-area-inset-bottom,0px)); justify-content: space-around; align-items: stretch; background: var(--surface); border-top: 1px solid var(--line); z-index: 60; }
 .bottom-nav > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px 3px; min-width: 0; flex: 1; line-height: 1.25; font-size: 12px; color: var(--muted); border-top: 3px solid transparent; }
 .bottom-nav > a.is-active { color: var(--accent); font-weight: 700; border-top-color: var(--accent); }
-.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #0a080cb3; }
+.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #2b231c66; }
 @media (max-width: 1200px) { .game-page .sidebar-close { position: absolute; right: 12px; top: 20px; color: var(--sidebar-text); } }
 @media (max-width: 700px) {
   .play-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
@@ -388,7 +388,7 @@ body.overlay-open { overflow: hidden; }
 .bottom-nav { position: fixed; inset: auto 0 0; height: var(--bottom-nav); padding: 4px 8px calc(4px + env(safe-area-inset-bottom,0px)); justify-content: space-around; align-items: stretch; background: var(--surface); border-top: 1px solid var(--line-strong); z-index: 60; }
 .bottom-nav > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px 3px; min-width: 0; flex: 1; line-height: 1.25; font-size: 12px; color: var(--muted); border-top: 3px solid transparent; }
 .bottom-nav > a.is-active { color: var(--ink); font-weight: 700; border-top-color: var(--accent); }
-.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #0a080ccc; }
+.sidebar-open .sidebar-backdrop { display: block; position: fixed; z-index: 70; inset: 0; background: #2b231c73; }
 
 /* Home is a return point: quick match, real continuation, today's task. */
 .home-content { max-width: none !important; padding: 40px 32px 48px; }
@@ -525,7 +525,7 @@ body.overlay-open { overflow: hidden; }
 .game-page .move-log { max-height: min(340px,45svh); }
 .game-page .mobile-top, .game-page .bottom-nav { display: none !important; }
 .game-page .sidebar-backdrop { display: none; }
-.game-page.sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 70; background: #0a080ccc; }
+.game-page.sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 70; background: #2b231c73; }
 
 /* Puzzle reading order is objective first, board second, response controls last. */
 .task-board-layout { display: grid; grid-template-columns: minmax(0,560px) minmax(300px,1fr); grid-template-rows: auto 1fr; gap: 24px 40px; align-items: start; }
