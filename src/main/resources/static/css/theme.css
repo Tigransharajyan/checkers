@@ -155,8 +155,17 @@
 .play-launcher-options .join-code-row input::placeholder { font-family: var(--font); letter-spacing: .02em; text-transform: none; font-weight: 400; }
 .play-launcher-options .join-code-row .btn { min-height: 44px; font-size: 15px; }
 .play-launcher-options .invite-box { border-radius: 14px; border-color: var(--ok-border); background: var(--ok-bg); }
-.invite-box strong { color: var(--ok-text); }
-.invite-box code { padding: 10px 12px; border: 1.5px dashed var(--ok-border); border-radius: 8px; background: var(--surface); font: 700 15px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: .06em; color: var(--ok-text); }
+.invite-box strong { color: var(--ok-text); font-size: 14px; }
+/* Each value sits in a paper slip with its copy button tucked into the right edge. */
+.invite-field { display: grid; gap: 6px; }
+.invite-field-box { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1.5px dashed var(--ok-border); border-radius: 10px; background: var(--surface); }
+.invite-box .invite-field-box code { flex: 1 1 auto; min-width: 0; padding: 6px 0; border: 0; background: none; font: 700 14px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: .02em; color: var(--ok-text); overflow-wrap: anywhere; }
+.invite-box .invite-field-box .invite-code { font-size: 20px; letter-spacing: .16em; white-space: nowrap; overflow-wrap: normal; }
+.invite-copy { flex: none; align-self: center; color: var(--ok-text); border-radius: 8px; }
+.invite-copy:hover { background: var(--ok-bg); color: var(--accent-deep); }
+.invite-copy:active { transform: translateY(1px); }
+.invite-copy.is-copied { color: var(--accent); }
+.invite-box > .btn { width: 100%; }
 
 /* ---------- Home: a board on the table and a short, warm invitation ---------- */
 .home-content { padding: 48px 40px 56px; }

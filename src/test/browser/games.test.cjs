@@ -114,6 +114,10 @@ test(
           document.querySelector("[data-invite-link]").textContent.length > 0,
       );
       const invite = await page.locator("[data-invite-link]").innerText();
+      assert.equal(
+        await page.locator("[data-invite-code]").innerText(),
+        new URL(invite).searchParams.get("code"),
+      );
       const other = await (await browser.newContext()).newPage();
       other.on("pageerror", (error) => errors.push(error.message));
       await other.goto(invite);

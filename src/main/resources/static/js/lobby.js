@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const statsGrid = document.querySelector('[data-stats-grid]');
   const inviteBox = document.querySelector('[data-invite-box]');
   const inviteLink = document.querySelector('[data-invite-link]');
+  const inviteCode = document.querySelector('[data-invite-code]');
   const mmSearchState = document.querySelector('[data-mm-search-state]');
   const unauthBox = document.querySelector('[data-unauth-box]');
   const activeGamesBox = document.querySelector('[data-active-games-box]');
@@ -315,6 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inviteBox && inviteLink && game.inviteCode) {
         const link = location.origin + '/play?code=' + encodeURIComponent(game.inviteCode) + '&lang=' + Checkers.locale();
         inviteLink.textContent = link;
+        if (inviteCode) inviteCode.textContent = game.inviteCode;
         inviteBox.classList.remove('hidden');
         inviteBox.classList.add('is-visible');
         inviteBox.dataset.gameId = game.id;
@@ -326,17 +328,22 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally { button.disabled = false; }
   });
 
-  // Copy Invite Link
-  document.querySelector('[data-copy-invite]')?.addEventListener('click', async () => {
-    const text = inviteLink?.textContent;
+  const COPIED_MARK_MS = 1500;
+  async function copyInviteText(button, text, toastKey) {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      Checkers.toast(Checkers.t('toast.copied'));
+      Checkers.toast(Checkers.t(toastKey));
+      button.classList.add('is-copied');
+      setTimeout(() => button.classList.remove('is-copied'), COPIED_MARK_MS);
     } catch (_) {
       Checkers.toast(text);
     }
-  });
+  }
+
+  // Copy the invite link, or only the code for a friend who types it into "Join".
+  document.querySelector('[data-copy-invite]')?.addEventListener('click', event => copyInviteText(event.currentTarget, inviteLink?.textContent, 'toast.copied'));
+  document.querySelector('[data-copy-invite-code]')?.addEventListener('click', event => copyInviteText(event.currentTarget, inviteCode?.textContent, 'toast.codeCopied'));
 
   // Open Game from Invite box
   document.querySelector('[data-open-invite-game]')?.addEventListener('click', () => {

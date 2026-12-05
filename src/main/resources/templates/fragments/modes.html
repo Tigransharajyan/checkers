@@ -29,8 +29,15 @@
     </div>
     <div class="mode-links"><a th:href="@{/history(lang=${currentLocale})}"><img th:src="@{/images/modes/history.svg}" width="20" height="20" alt=""/><span th:text="#{nav.history}">History</span></a><a th:href="@{/rating(lang=${currentLocale})}"><img th:src="@{/images/modes/rating.svg}" width="20" height="20" alt=""/><span th:text="#{nav.rating}">Progress</span></a></div>
     <div class="invite-box hidden" data-invite-box role="region" aria-labelledby="invite-title" tabindex="-1">
-      <strong id="invite-title" th:text="#{lobby.invite.link}">Invitation link</strong><code data-invite-link></code>
-      <div class="actions-row"><button type="button" class="btn btn-ghost" data-copy-invite><i aria-hidden="true" data-lucide="copy"></i><span th:text="#{common.copy}">Copy</span></button><button type="button" class="btn btn-primary" data-open-invite-game th:text="#{nav.play}">Play</button></div>
+      <div class="invite-field">
+        <strong id="invite-title" th:text="#{lobby.invite.link}">Invite link</strong>
+        <div class="invite-field-box"><code data-invite-link></code><button type="button" class="icon-btn invite-copy" data-copy-invite th:attr="aria-label=#{lobby.invite.copyLink},title=#{lobby.invite.copyLink}"><i aria-hidden="true" data-lucide="copy"></i></button></div>
+      </div>
+      <div class="invite-field">
+        <strong id="invite-code-label" th:text="#{lobby.invite.code}">Invite code</strong>
+        <div class="invite-field-box"><code class="invite-code" data-invite-code aria-labelledby="invite-code-label"></code><button type="button" class="icon-btn invite-copy" data-copy-invite-code th:attr="aria-label=#{lobby.invite.copyCode},title=#{lobby.invite.copyCode}"><i aria-hidden="true" data-lucide="copy"></i></button></div>
+      </div>
+      <button type="button" class="btn btn-primary" data-open-invite-game th:text="#{nav.play}">Play</button>
     </div>
     <form class="join-code-row" data-join-form novalidate>
       <div class="join-code-copy"><label for="invite-code" th:text="#{lobby.invite.code}">Invitation code</label><p id="invite-hint" th:text="#{lobby.invite.hint}">Have an invitation? Join your friend.</p></div>
